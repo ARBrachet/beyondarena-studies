@@ -108,7 +108,8 @@ def _models(frame: pd.DataFrame) -> list[str]:
     return [m for m in MODEL_ORDER if m in present] + sorted(present - set(MODEL_ORDER))
 
 
-def _group_legend(fig, models: list[str]) -> None:
+def _group_legend(fig, models: list[str], top: float) -> None:
+    """The model groups, on one line whose top is at figure fraction ``top``, from the left edge."""
     from matplotlib.lines import Line2D
 
     handles = [
@@ -118,8 +119,8 @@ def _group_legend(fig, models: list[str]) -> None:
     ]
     fig.legend(
         handles=handles,
-        loc="upper right",
-        bbox_to_anchor=(0.995, 0.995),
+        loc="upper left",
+        bbox_to_anchor=(0.0, top),
         ncol=len(handles),
         frameon=False,
         fontsize=8,
@@ -154,7 +155,7 @@ def _interval_panels(
         layout = [keys[i : i + 4] for i in range(0, len(keys), 4)]
     nrows, ncols = len(layout), max(len(row) for row in layout)
     fig, grid = plt.subplots(
-        nrows, ncols, figsize=(8.5, (0.2 * len(models) + 0.75) * nrows + 0.9), sharey=True, sharex=True, squeeze=False
+        nrows, ncols, figsize=(8.5, (0.2 * len(models) + 0.75) * nrows + 1.15), sharey=True, sharex=True, squeeze=False
     )
     axes, conditions = [], []
     for i, row in enumerate(layout):
@@ -209,8 +210,9 @@ def _interval_panels(
     # fig.text rather than suptitle: tight_layout would reserve the title's room a second time.
     fig.text(0.01, 1 - 0.1 / height, title, ha="left", va="top", color=TEXT, fontsize=10.5, fontweight="bold")
     fig.text(0.01, 1 - 0.36 / height, textwrap.fill(note, 135), ha="left", va="top", color=TEXT_2, fontsize=8)
-    _group_legend(fig, models)
-    fig.tight_layout(rect=(0, 0, 1, 1 - 0.72 / height))
+    # Title, note, then the legend on a line of its own, so a long title never runs into it.
+    _group_legend(fig, models, top=1 - 0.68 / height)
+    fig.tight_layout(rect=(0, 0, 1, 1 - 0.98 / height))
     return fig
 
 
