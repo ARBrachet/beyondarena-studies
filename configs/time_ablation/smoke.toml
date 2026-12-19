@@ -1,0 +1,15 @@
+# A few minutes on any machine: checks the install and the whole pipeline end to end.
+
+name = "smoke"
+source = "beyondarena"
+output_dir = "outputs/time_ablation/smoke"
+datasets = ["mercedes_benz_greener_manufacturing-da8ac0e00317"]
+splits = ["r0f0"]
+arms = ["base", "no_both", "shuffle"]
+single_fit_models = ["Seldon-Mini"]
+bagged_models = ["LightGBM"]
+seeds = [0]
+
+[hardware]
+num_cpus = 4
+num_gpus = 1

@@ -1,0 +1,99 @@
+# The first run of the study: a laptop with an 8 GB RTX 2000 Ada and 32 GB of RAM.
+# Same study as default.toml, with memory limits that keep one job inside the card and the cells
+# that still ran out of memory listed under [[skip]], so a rerun does not spend hours retrying them.
+
+name = "laptop_8gb"
+source = "beyondarena"
+output_dir = "outputs/time_ablation/laptop_8gb"
+
+datasets = [
+  "mercedes_benz_greener_manufacturing-da8ac0e00317",
+  "sberbank_housing_market_forecasting-54316cfd1a18",
+  "hotel_booking_demand-9541da6f5a2b",
+  "coffee_rating_prediction-5ff37781e0a3",
+  "kick-57821d387256",
+]
+splits = ["r0f0", "r1f0", "r2f0"]
+arms = ["base", "no_orig", "no_added", "no_both", "shuffle", "no_time"]
+single_fit_models = ["Seldon", "Seldon-Mini", "Kumo-Tabular", "Kumo-Tabular-Small", "TabICLv2", "RealMLP"]
+bagged_models = ["XGBoost", "LightGBM"]
+seeds = [0]
+
+# Arms that would repeat another arm on some datasets run on the others only. mercedes_benz has a
+# numeric time index and no datetime column, so no calendar encodings: there no_orig is no_both and
+# no_added is base. no_time removes the proxy columns of src/beyondarena_studies/studies/time_ablation/arms.py, which only
+# sberbank, hotel_booking and kick have; elsewhere it is no_both.
+[arm_datasets]
+no_orig = [
+  "sberbank_housing_market_forecasting-54316cfd1a18",
+  "hotel_booking_demand-9541da6f5a2b",
+  "coffee_rating_prediction-5ff37781e0a3",
+  "kick-57821d387256",
+]
+no_added = [
+  "sberbank_housing_market_forecasting-54316cfd1a18",
+  "hotel_booking_demand-9541da6f5a2b",
+  "coffee_rating_prediction-5ff37781e0a3",
+  "kick-57821d387256",
+]
+no_time = [
+  "sberbank_housing_market_forecasting-54316cfd1a18",
+  "hotel_booking_demand-9541da6f5a2b",
+  "kick-57821d387256",
+]
+
+# The models added late in the run fit the three arms that answer the question only: the benchmark's
+# features, without the time features, and without the time features and their proxy columns.
+[model_arms]
+Kumo-Tabular = ["base", "no_both", "no_time"]
+TabICLv2 = ["base", "no_both", "no_time"]
+RealMLP = ["base", "no_both", "no_time"]
+
+[hardware]
+num_cpus = 8
+num_gpus = 1
+# Cap torch's allocator at 88% of the card: a job that needs more fails with an out-of-memory error
+# instead of spilling into shared memory, which froze the machine.
+gpu_memory_fraction = 0.88
+# Seldon (neuralk-oss 0.3.0): one ensemble member at a time, 1,024 query rows per chunk, at most
+# 1.5 GB of cached contexts. Predictions are the same up to floating-point noise.
+seldon_low_memory = true
+seldon_query_chunk = 1024
+seldon_cache_gb = 1.5
+# Kumo: fit one ensemble member at a time (its library sizes batches from the whole card's free memory).
+kumo_one_member_at_a_time = true
+# Kumo: no key/value cache of the training rows (it took 10 GB or more of pinned host RAM on sberbank,
+# hotel_booking and kick). Same results as the cached path to 2e-4 on the check cells, 1.8 GB of RAM.
+kumo_kv_cache = false
+# AutoGluon refuses to start RealMLP when free RAM is below its estimate (12.6 GB on kick), which is far
+# above what the fit uses. 1.5 lets it start with two thirds of that free.
+autogluon_memory_ratio = 1.5
+# RealMLP: deterministic CUDA kernels, so a rerun on the same GPU model gives the same result (the default).
+deterministic_training = true
+
+# Cells that ran out of GPU memory on this machine, in every arm tried.
+[[skip]]
+model = "Seldon"
+dataset = "sberbank_housing_market_forecasting-54316cfd1a18"
+splits = ["r0f0", "r1f0"]
+reason = "out of GPU memory on an 8 GB card"
+
+[[skip]]
+model = "Seldon"
+dataset = "kick-57821d387256"
+splits = ["r0f0"]
+reason = "out of GPU memory on an 8 GB card"
+
+[[skip]]
+model = "Seldon"
+dataset = "hotel_booking_demand-9541da6f5a2b"
+splits = ["r0f0", "r1f0"]
+arms = ["base", "shuffle", "no_orig"]
+reason = "out of GPU memory on an 8 GB card (the arms with fewer columns fit)"
+
+[[skip]]
+model = "Seldon"
+dataset = "hotel_booking_demand-9541da6f5a2b"
+splits = ["r1f0"]
+arms = ["no_added"]
+reason = "stalled for 8 hours at the memory cap"

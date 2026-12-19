@@ -1,0 +1,73 @@
+# The study on one NVIDIA L4 (24 GB) with 8 CPUs and 47 GB of RAM: every model on the three arms that
+# answer the question (the benchmark's features, without the time features, and without the time
+# features and their proxy columns), with no memory caps and nothing skipped, on 9 of BeyondArena's 21
+# temporal datasets.
+
+name = "l4_24gb"
+source = "beyondarena"
+output_dir = "outputs/time_ablation/l4_24gb"
+
+# BeyondArena temporal datasets (Data Foundry names). The first five are the study's: Seldon fails on
+# the first three on temporal splits (normalized rank 0.72 to 0.78 in the benchmark), coffee_rating and
+# kick are controls. The next four are the other temporal datasets with at least three splits and at
+# most 50,000 training rows. Left out, for the time a single fit of an in-context model takes on them:
+# sf_permit_time (108k rows; one Kumo-Tabular fit ran past 25 minutes on the L4),
+# acquire_valued_shoppers_challenge (141k), kickstarter (166k), ieee_fraud_detection (418k) and
+# rossmann_store_sales (803k). Also left out: the seven 1M-row datasets, which have one split each.
+datasets = [
+  "mercedes_benz_greener_manufacturing-da8ac0e00317",
+  "sberbank_housing_market_forecasting-54316cfd1a18",
+  "hotel_booking_demand-9541da6f5a2b",
+  "coffee_rating_prediction-5ff37781e0a3",
+  "kick-57821d387256",
+  "garments_worker_productivity-7b6a94e87c93",
+  "ghanas_indigenous_intel-ecbbda50d44e",
+  "california_house_prices_2020-08905ffc576b",
+  "anes_voting_2026-58a0e941922e",
+]
+
+# Outer splits as r<repeat>f<fold>. Temporal tasks have one fold per repeat; r0f0 to r2f0 are the first three.
+splits = ["r0f0", "r1f0", "r2f0"]
+
+# Time-feature arms, defined in src/beyondarena_studies/studies/time_ablation/arms.py.
+arms = ["base", "no_both", "no_time"]
+
+# One fit on the full training split, test rows predicted (src/beyondarena_studies/pipeline/single_fit.py).
+# RealMLP was dropped from the L4 run for time after 33 of its 63 cells (mercedes, sberbank, hotel_booking,
+# coffee, and kick's base arm); those results stay in single_fit/RealMLP. Add it back here to fit the rest.
+single_fit_models = ["Seldon", "Seldon-Mini", "Kumo-Tabular", "Kumo-Tabular-Small", "TabICLv2"]
+
+# TabArena's bagged benchmark protocol, default config (src/beyondarena_studies/pipeline/bagged.py).
+bagged_models = ["XGBoost", "LightGBM"]
+
+# Model seeds. 0 is the benchmark's own seed (each wrapper's default random_state).
+seeds = [0]
+
+# no_time removes the proxy columns, identified by hand on sberbank, hotel_booking and kick only
+# (src/beyondarena_studies/studies/time_ablation/arms.py); elsewhere it would equal no_both.
+[arm_datasets]
+no_time = [
+  "sberbank_housing_market_forecasting-54316cfd1a18",
+  "hotel_booking_demand-9541da6f5a2b",
+  "kick-57821d387256",
+]
+
+[hardware]
+num_cpus = 8
+num_gpus = 1
+# Kumo: no key/value cache of the training rows. With it, the cache sits in pinned host RAM (about 20 GB
+# on hotel_booking, more on sberbank); without it the results agree to 3e-5 (README "Reproducibility").
+kumo_kv_cache = false
+# RealMLP: deterministic CUDA kernels, so a rerun on an L4 gives the same result (the default).
+deterministic_training = true
+# Seldon and Seldon-Mini: one ensemble member at a time, at most 2,048 test rows per forward pass and at
+# most 6 GB of encoded contexts on the GPU. Without it Seldon ran out of memory on california_house_prices
+# (20 GB in use). Same predictions up to rounding: in the L4 run, only Seldon's six california cells
+# were fitted with it; its other 57 cells and all 63 Seldon-Mini cells came before (README "Reproducibility").
+seldon_low_memory = true
+seldon_query_chunk = 2048
+seldon_cache_gb = 6.0
+# TabICLv2: offload its column embeddings to at most 40% of the free RAM, then to disk. With the
+# wrapper's 75%, a california_house_prices fit held 37 GB of pinned RAM and thrashed for five hours.
+# Same predictions: 52 of the 63 TabICLv2 cells of the L4 run were fitted before this was set.
+tabicl_cpu_offload_fraction = 0.4

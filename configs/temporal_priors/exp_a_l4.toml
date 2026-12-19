@@ -1,0 +1,33 @@
+# Experiment A on one NVIDIA L4 (24 GB) with 8 CPUs and 47 GB of RAM: every prior, both sizes, five
+# realizations each, on the hourly time axis; the benchmark's features and the features without time.
+# 70 datasets x 3 splits x 2 arms x 9 models = 3,780 fits. RealMLP is left out for now (it is in the model list
+# of the study; add it back to single_fit_models to run it).
+
+name = "exp_a_l4"
+source = "synthetic"
+output_dir = "outputs/temporal_priors/exp_a_l4"
+
+# Every dataset of Experiment A (studies/synthetic/generators/temporal_priors.py): 7 priors (constant, linear
+# trend, seasonality, AR(1), Gaussian process, level shift in the training range, level shift in the test
+# window) x tiny and small x realizations r0 to r4. The names end in a hash of their design.
+datasets = ["tp_*_hour_*"]
+
+# Data Foundry's three windows of kept rows, newest first (r0f0 trains on the most rows).
+splits = ["r0f0", "r1f0", "r2f0"]
+
+# The time-feature arms of src/beyondarena_studies/studies/time_ablation/arms.py. no_time would equal
+# no_both: these datasets have no proxy column, only the time column and the covariates.
+arms = ["base", "no_both"]
+
+single_fit_models = [
+  "Seldon", "Seldon-Mini", "Kumo-Tabular", "Kumo-Tabular-Small", "TabICLv2", "TrainMean", "Linear",
+]
+bagged_models = ["XGBoost", "LightGBM"]
+seeds = [0]
+
+[hardware]
+num_cpus = 8
+num_gpus = 1
+# As configs/time_ablation/l4_24gb.toml.
+kumo_kv_cache = false
+deterministic_training = true

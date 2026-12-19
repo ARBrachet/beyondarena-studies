@@ -1,0 +1,18 @@
+# A few minutes on any machine: two tiny datasets (a linear trend and a seasonality) through the whole
+# pipeline, from Data Foundry to the report. Run it in both environments: fit-single in .venv-kumo
+# runs Kumo-Tabular-Small, the main environment runs the rest.
+
+name = "smoke"
+source = "synthetic"
+output_dir = "outputs/temporal_priors/smoke"
+# Names end in a hash of their design (studies/temporal_priors/design.py); patterns pick them.
+datasets = ["tp_trend_tiny_r0_hour_*", "tp_season_tiny_r0_hour_*"]
+splits = ["r0f0"]
+arms = ["base", "no_both"]
+single_fit_models = ["TrainMean", "Linear", "Seldon-Mini", "Kumo-Tabular-Small"]
+bagged_models = ["LightGBM"]
+seeds = [0]
+
+[hardware]
+num_cpus = 4
+num_gpus = 1

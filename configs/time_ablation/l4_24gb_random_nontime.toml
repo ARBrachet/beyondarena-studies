@@ -1,0 +1,35 @@
+# Random-removal control drawn from the columns that are not time columns, on sberbank, for Seldon and
+# Seldon-Mini.
+#
+# In l4_24gb_random.toml, random_no_time_<draw> removes about 100 columns from the whole table, and 26 to
+# 33 of them are time proxies. Its effect therefore mixes "fewer columns" with "fewer proxies".
+# random_nontime_<arm>_<draw> removes as many columns as <arm> removes on the same split, drawn only from
+# the columns that are neither date encodings nor proxies (src/beyondarena_studies/studies/time_ablation/
+# arms.py, RANDOM_ARMS), so its effect is the effect of a smaller table alone.
+#
+# base is refitted here (same code, hardware and settings as l4_24gb_random.toml), so every arm is
+# compared with a base fitted in the same run; its error should match the base of l4_24gb_random.
+
+name = "l4_24gb_random_nontime"
+source = "beyondarena"
+output_dir = "outputs/time_ablation/l4_24gb_random_nontime"
+
+datasets = ["sberbank_housing_market_forecasting-54316cfd1a18"]
+splits = ["r0f0", "r1f0", "r2f0"]
+arms = [
+  "base",
+  "random_nontime_no_both_0", "random_nontime_no_both_1", "random_nontime_no_both_2",
+  "random_nontime_no_time_0", "random_nontime_no_time_1", "random_nontime_no_time_2",
+]
+
+single_fit_models = ["Seldon", "Seldon-Mini"]
+bagged_models = []
+seeds = [0]
+
+[hardware]
+num_cpus = 8
+num_gpus = 1
+kumo_kv_cache = false
+deterministic_training = true
+seldon_low_memory = false
+tabicl_cpu_offload_fraction = 0.4

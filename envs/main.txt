@@ -1,0 +1,21 @@
+# Main environment: data loading, preprocessing, XGBoost, LightGBM, Seldon, Seldon-Mini, TabICLv2 and RealMLP.
+# Install torch 2.8.0 with CUDA 12.8 first (see README), then this file with pre-releases allowed.
+# Exact versions of every package of the reference run: envs/main.lock.txt.
+
+# TabArena at the commit the reference run used (BeyondArena tasks, splits, preprocessing, model wrappers).
+bencheval @ git+https://github.com/autogluon/tabarena.git@b43f4990856110825842ad238f8f0274f456ef21#subdirectory=packages/bencheval
+tabarena[preprocessing,data-foundry,realmlp,text,seldon,tabicl] @ git+https://github.com/autogluon/tabarena.git@b43f4990856110825842ad238f8f0274f456ef21#subdirectory=packages/tabarena
+
+# AutoGluon nightly and the Data Foundry client (both pre-releases on PyPI).
+autogluon.common==1.6.4b20261215
+autogluon.core==1.6.4b20261215
+autogluon.features==1.6.4b20261215
+autogluon.tabular[xgboost,lightgbm]==1.6.4b20261215
+data-foundry==0.0.6.dev20261215003228
+
+# Model libraries.
+neuralk-oss==0.3.0
+pytabkit==1.8.0
+xgboost-cpu==3.2.0
+lightgbm==4.7.0
+skrub==0.12.0

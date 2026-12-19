@@ -1,0 +1,17 @@
+# Kumo environment: Kumo-Tabular and Kumo-Tabular-Small.
+# A separate environment because TabArena's Kumo wrapper pins structured-data-models at a git commit,
+# while neuralk-oss (Seldon) requires the 0.2.1 release of the same package.
+# Install torch 2.8.0 with CUDA 12.8 first (see README), then this file with pre-releases allowed.
+# Exact versions of every package of the reference run: envs/kumo.lock.txt.
+
+bencheval @ git+https://github.com/autogluon/tabarena.git@b43f4990856110825842ad238f8f0274f456ef21#subdirectory=packages/bencheval
+tabarena[preprocessing,data-foundry,realmlp,text,kumo_tabular] @ git+https://github.com/autogluon/tabarena.git@b43f4990856110825842ad238f8f0274f456ef21#subdirectory=packages/tabarena
+
+autogluon.common==1.6.4b20261215
+autogluon.core==1.6.4b20261215
+autogluon.features==1.6.4b20261215
+autogluon.tabular[xgboost,lightgbm]==1.6.4b20261215
+data-foundry==0.0.6.dev20261215003228
+
+structured-data-models @ git+https://github.com/NVIDIA/structured-data-models.git@98f61289c7a4e1bce3b33771223ac2e123b63f19
+skrub==0.12.0
