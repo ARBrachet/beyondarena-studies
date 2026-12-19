@@ -179,31 +179,15 @@ Under the configuration's `output_dir` (ignored by git):
 
 ## Reproducibility
 
-The outer splits are fixed row indices shipped with the tasks. Seed 0 is the benchmark's seed: each
-wrapper keeps its default `random_state`, so `base` reproduces the hosted BeyondArena results
-(`report --hosted` measures the gap). Other seeds set
-`random_state` for the single fits; the bagged protocol runs seed 0 only.
-
-A rebuilt feature table is identical, and a rerun bagged tree gives the same error to the last digit.
-On the same GPU model, the in-context models repeat to four or five digits, and RealMLP to the last
-digit with deterministic CUDA kernels (`deterministic_training`, on by default; without them, reruns of
-one mercedes split ranged from RMSE 8.79 to 9.68). Results differ between a CPU and a GPU and between
-GPU models, so compare arms within one machine.
-
-The `[hardware]` table holds the settings that keep a job inside a smaller machine. They change how
-much memory a job holds at once, not its predictions, and each result records the ones it used.
-
-| Setting | What it does | Effect on the error (largest difference on the check cells) |
-|---|---|---|
-| `gpu_memory_fraction` | caps torch's GPU allocator; a job that needs more fails instead of spilling into shared memory | none |
-| `kumo_kv_cache = false` | Kumo keeps the training rows instead of their key/value cache (10 GB or more of pinned RAM) | up to 2e-4 |
-| `kumo_one_member_at_a_time` | Kumo fits its ensemble members one at a time | none |
-| `seldon_low_memory` | Seldon runs one ensemble member at a time, test rows in chunks, with a capped context cache | up to 6e-5 |
-| `tabicl_cpu_offload_fraction` | caps the RAM TabICLv2 offloads embeddings to; past it they go to disk, same dtype | none |
-| `autogluon_memory_ratio` | AutoGluon's memory guard for the single fits | none |
-
-TabArena results files (`results.pkl`) are read with a restricted unpickler, so reading a results
-folder someone shared cannot run code.
+- The outer splits are fixed row indices shipped with the tasks, so every arm, model and seed sees the
+  same rows.
+- Seed 0 is the benchmark's seed (each wrapper keeps its default `random_state`), so `base` reproduces
+  the hosted BeyondArena results; `report --hosted` measures the gap.
+- On the same GPU model, a rerun gives the same results up to floating-point rounding. Results differ
+  between machines, so compare arms within one.
+- The `[hardware]` settings change how much memory a job holds, not its predictions, and each result
+  records the ones it used. `HardwareConfig` in `config.py` and the comments of
+  `configs/time_ablation/study.toml` describe them.
 
 ## Code
 

@@ -61,13 +61,13 @@ no_time = [
 num_cpus = 8
 num_gpus = 1
 # Kumo: no key/value cache of the training rows. With it, the cache sits in pinned host RAM (about 20 GB
-# on hotel_booking, more on sberbank); without it the results agree to 3e-5 (README "Reproducibility").
+# on hotel_booking, more on sberbank); without it the results agree to 3e-5.
 kumo_kv_cache = false
 # Trained models (RealMLP): deterministic CUDA kernels, so a rerun on the same GPU model gives the same result.
 deterministic_training = true
 # Seldon and Seldon-Mini: one ensemble member at a time, at most 2,048 test rows per forward pass and at
 # most 6 GB of encoded contexts on the GPU. Without it Seldon runs out of memory on california_house_prices
-# (20 GB in use). Same predictions up to rounding (README "Reproducibility").
+# (20 GB in use). Same predictions up to rounding.
 seldon_low_memory = true
 seldon_query_chunk = 2048
 seldon_cache_gb = 6.0
