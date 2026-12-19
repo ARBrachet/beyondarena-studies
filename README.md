@@ -1,12 +1,11 @@
-# beyondarena-studies
+# A study of TFMs on temporal tabular data
 
-Controlled experiments on tabular models, run with BeyondArena's own preprocessing and protocols, on
-BeyondArena's datasets or on synthetic datasets curated the same way.
+This repo presents controlled experiments on tabular models on temporal tabular datasets, run with BeyondArena's own preprocessing and protocols, on BeyondArena's datasets or on synthetic datasets curated the same way.
 
 | Study | Question | Guide |
 |---|---|---|
 | time ablation | how much of each model's error on BeyondArena's temporal splits comes from the time columns | [docs/time_ablation.md](docs/time_ablation.md) |
-| synthetic | the same pipeline on generated datasets, curated by Data Foundry | [docs/synthetic.md](docs/synthetic.md) |
+| synthetic | the same pipeline on synthetic datasets, curated by Data Foundry | [docs/synthetic.md](docs/synthetic.md) |
 | temporal priors | which temporal properties (trend, cycle, serial dependence, smoothness, structural change) make the models struggle, and how the representation of time changes that | [docs/temporal_priors.md](docs/temporal_priors.md) |
 
 ## How a study runs
