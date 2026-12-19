@@ -81,19 +81,83 @@ The comments in each file explain its choices.
 
 ## Run
 
+Each study runs in two passes: the main environment fits everything but the Kumo models, then the Kumo
+environment fits those from the same feature tables. `report` writes `results.csv` (and `datasets.csv`
+for a synthetic study) and `report.md`; `figures` draws from them.
+
 ```bash
-C=configs/time_ablation/study.toml
-beyondarena-studies plan       --config $C   # cells done, to run, and skipped (with the reason)
-beyondarena-studies prepare    --config $C   # download (BeyondArena) or build (synthetic) the tasks
-beyondarena-studies export     --config $C   # feature tables per dataset, arm and split (CPU)
-beyondarena-studies fit-bagged --config $C   # XGBoost and LightGBM (CPU)
-beyondarena-studies fit-single --config $C   # Seldon, Seldon-Mini, TabICLv2, RealMLP (GPU)
-.venv-kumo/bin/beyondarena-studies fit-single --config $C   # Kumo-Tabular, Kumo-Tabular-Small (GPU)
-beyondarena-studies report     --config $C --hosted         # report.md; --hosted: BeyondArena tasks only
-beyondarena-studies figures    --config $C                  # temporal priors only: figures/*.png
+MAIN=.venv-main/bin/beyondarena-studies   # Windows: .venv-main/Scripts/beyondarena-studies
+KUMO=.venv-kumo/bin/beyondarena-studies   # Windows: .venv-kumo/Scripts/beyondarena-studies
 ```
 
-- `run` chains `prepare`, `export`, `fit-bagged` and `fit-single` in the current environment.
+Time ablation, the study (9 BeyondArena temporal datasets, arms `base`, `no_both`, `no_time`):
+
+```bash
+C=configs/time_ablation/study.toml
+$MAIN run        --config $C            # tasks, feature tables, XGBoost, LightGBM, Seldon, Seldon-Mini, TabICLv2
+$KUMO fit-single --config $C            # Kumo-Tabular, Kumo-Tabular-Small
+$MAIN report     --config $C --hosted   # report.md, with the base arm checked against the hosted results
+```
+
+Time ablation, random-removal control (as many columns as `no_both` and `no_time` remove, drawn from
+every column, on mercedes_benz, sberbank and hotel_booking):
+
+```bash
+C=configs/time_ablation/random_control.toml
+$MAIN run        --config $C
+$KUMO fit-single --config $C
+$MAIN report     --config $C --hosted
+```
+
+Time ablation, random-removal control drawn from the non-time columns only (sberbank, Seldon and
+Seldon-Mini, so no Kumo pass):
+
+```bash
+C=configs/time_ablation/random_nontime_control.toml
+$MAIN run    --config $C
+$MAIN report --config $C
+```
+
+Temporal priors, Experiment A (70 synthetic datasets: 7 priors, 2 sizes, 5 realizations):
+
+```bash
+C=configs/temporal_priors/exp_a.toml
+$MAIN run        --config $C   # builds the synthetic tasks, then fits as above
+$KUMO fit-single --config $C
+$MAIN report     --config $C   # results.csv, datasets.csv, report.md
+$MAIN figures    --config $C   # figures/*.png
+```
+
+Temporal priors, Experiment B (A's trend and seasonal series under six representations of time):
+
+```bash
+C=configs/temporal_priors/exp_b.toml
+$MAIN run        --config $C
+$KUMO fit-single --config $C
+$MAIN report     --config $C
+$MAIN figures    --config $C
+```
+
+To check a machine first, run the same commands on a smoke configuration, a few minutes each:
+`time_ablation/smoke.toml`, `temporal_priors/smoke.toml` (Experiment A) and `temporal_priors/smoke_b.toml`
+(Experiment B).
+
+### Step by step
+
+`run` chains the first four steps below. Run them one by one to split CPU and GPU work, or to inspect a
+step:
+
+```bash
+$MAIN plan       --config $C   # cells done, to run, and skipped (with the reason)
+$MAIN prepare    --config $C   # download (BeyondArena) or build (synthetic) the tasks
+$MAIN export     --config $C   # feature tables per dataset, arm and split (CPU)
+$MAIN fit-bagged --config $C   # XGBoost and LightGBM (CPU)
+$MAIN fit-single --config $C   # the single-fit models of the main environment (GPU)
+$KUMO fit-single --config $C   # Kumo-Tabular, Kumo-Tabular-Small (GPU)
+$MAIN report     --config $C   # --hosted: compare with the hosted results (BeyondArena tasks only)
+$MAIN figures    --config $C   # temporal priors only
+```
+
 - Each model runs in its own environment only; the other environment's models are left for it.
 - Every step skips the work already on disk, so a stopped step resumes where it stopped.
 - Failed single fits go to `single_fit/failures.jsonl`; `--retry-failed` runs them again.
