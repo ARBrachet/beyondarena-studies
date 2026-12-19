@@ -71,20 +71,18 @@ This fits Seldon-Mini and LightGBM on one dataset and one split in a few minutes
 | Configuration | Use |
 |---|---|
 | `time_ablation/smoke.toml` | check the install end to end |
-| `time_ablation/default.toml` | the study on its 5 datasets, for a 24 GB GPU and 64 GB of RAM |
-| `time_ablation/l4_24gb.toml` | the study on 9 datasets, as run on one NVIDIA L4 (24 GB GPU, 47 GB of RAM) |
-| `time_ablation/l4_24gb_sberbank95.toml` | sberbank's `no_time` arm without the full list of 95 proxy columns |
-| `time_ablation/laptop_8gb.toml` | the first reference run, on an 8 GB laptop GPU, with memory limits and skipped cells |
+| `time_ablation/study.toml` | the time-ablation study: 9 datasets, for a 24 GB GPU and 47 GB of RAM (8 GB settings in its comments) |
+| `time_ablation/random_control.toml`, `random_nontime_control.toml` | its random-removal controls |
 | `temporal_priors/smoke.toml`, `smoke_b.toml` | check the temporal-priors pipeline (Experiments A and B) in a few minutes |
-| `temporal_priors/exp_a_l4.toml` | Experiment A: 70 synthetic datasets, 7 temporal priors, on one L4 |
-| `temporal_priors/exp_b_l4.toml` | Experiment B: A's trend and seasonal series under six representations of time |
+| `temporal_priors/exp_a.toml` | Experiment A: 70 synthetic datasets, 7 temporal priors, on one L4 |
+| `temporal_priors/exp_b.toml` | Experiment B: A's trend and seasonal series under six representations of time |
 
 The comments in each file explain its choices.
 
 ## Run
 
 ```bash
-C=configs/time_ablation/default.toml
+C=configs/time_ablation/study.toml
 beyondarena-studies plan       --config $C   # cells done, to run, and skipped (with the reason)
 beyondarena-studies prepare    --config $C   # download (BeyondArena) or build (synthetic) the tasks
 beyondarena-studies export     --config $C   # feature tables per dataset, arm and split (CPU)
@@ -140,9 +138,6 @@ much memory a job holds at once, not its predictions, and each result records th
 | `seldon_low_memory` | Seldon runs one ensemble member at a time, test rows in chunks, with a capped context cache | up to 6e-5 |
 | `tabicl_cpu_offload_fraction` | caps the RAM TabICLv2 offloads embeddings to; past it they go to disk, same dtype | none |
 | `autogluon_memory_ratio` | AutoGluon's memory guard for the single fits | none |
-
-Which cells of a reference run used which setting is in the configuration's comments and in
-[docs/time_ablation.md](docs/time_ablation.md).
 
 TabArena results files (`results.pkl`) are read with a restricted unpickler, so reading a results
 folder someone shared cannot run code.

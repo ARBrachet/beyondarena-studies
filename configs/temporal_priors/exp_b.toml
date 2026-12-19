@@ -8,9 +8,9 @@
 # Trend: 10 series x 5 axes; season: 10 series x 6 axes = 110 datasets x 3 splits x 2 arms x 9 models
 # = 5,940 fits.
 
-name = "exp_b_l4"
+name = "exp_b"
 source = "synthetic"
-output_dir = "outputs/temporal_priors/exp_b_l4"
+output_dir = "outputs/temporal_priors/exp_b"
 datasets = ["tp_trend_*", "tp_season_*"]
 
 splits = ["r0f0", "r1f0", "r2f0"]
@@ -25,6 +25,6 @@ seeds = [0]
 [hardware]
 num_cpus = 8
 num_gpus = 1
-# As configs/time_ablation/l4_24gb.toml.
+# As configs/time_ablation/study.toml.
 kumo_kv_cache = false
 deterministic_training = true

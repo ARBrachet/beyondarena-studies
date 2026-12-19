@@ -25,27 +25,45 @@ def test_shipped_configs_load(path, tmp_path):
     assert config.single_fit_dir == config.output_dir / "single_fit"
 
 
-def test_laptop_skip_rules():
-    config = load_config(CONFIGS / "laptop_8gb.toml")
+SKIP_RULES = """
+[[skip]]
+model = "Seldon"
+dataset = "sberbank_housing_market_forecasting-54316cfd1a18"
+splits = ["r0f0", "r1f0"]
+reason = "out of GPU memory"
+
+[[skip]]
+model = "Seldon"
+dataset = "hotel_booking_demand-9541da6f5a2b"
+splits = ["r0f0", "r1f0"]
+arms = ["base"]
+reason = "out of GPU memory (the arms with fewer columns fit)"
+"""
+
+
+def test_skip_rules_match_model_dataset_and_the_arms_and_splits_given(tmp_path):
+    path = tmp_path / "skip.toml"
+    path.write_text((CONFIGS / "study.toml").read_text(encoding="utf-8") + SKIP_RULES, encoding="utf-8")
+    config = load_config(path, root=tmp_path)
     hotel = "hotel_booking_demand-9541da6f5a2b"
     assert config.skip_reason("Seldon", hotel, "base", Split(0, 0))
     assert config.skip_reason("Seldon", hotel, "no_both", Split(0, 0)) is None  # fewer columns fit
     assert config.skip_reason("Seldon", hotel, "base", Split(2, 0)) is None
     sberbank = "sberbank_housing_market_forecasting-54316cfd1a18"
     assert config.skip_reason("Seldon", sberbank, "no_time", Split(1, 0))  # every arm
-    assert config.skip_reason("Kumo-Tabular", hotel, "no_time", Split(1, 0)) is None  # fits without its cache
+    assert config.skip_reason("Seldon-Mini", sberbank, "no_time", Split(1, 0)) is None
     assert config.skip_reason("XGBoost", hotel, "base", Split(0, 0)) is None
 
 
 def test_no_time_runs_on_proxy_datasets_only():
-    config = load_config(CONFIGS / "default.toml")
+    config = load_config(CONFIGS / "study.toml")
     assert config.arm_applies("no_time", "kick-57821d387256")
     assert not config.arm_applies("no_time", "mercedes_benz_greener_manufacturing-da8ac0e00317")
     assert config.arm_applies("no_both", "mercedes_benz_greener_manufacturing-da8ac0e00317")
 
 
 def test_shipped_configs_use_the_release():
-    assert load_config(CONFIGS / "default.toml").source == "beyondarena"
+    assert load_config(CONFIGS / "study.toml").source == "beyondarena"
 
 
 def test_unknown_source_is_rejected(tmp_path):
@@ -72,12 +90,15 @@ def test_planned_cells_follow_the_order_and_subset_given():
         planned_cells(config, ["LightGBM"], arms=["no_time"])
 
 
-def test_model_arms_restrict_the_cells_of_a_model():
+def test_model_arms_restrict_the_cells_of_a_model(tmp_path):
     from beyondarena_studies.pipeline.single_fit import planned_cells
 
-    config = load_config(CONFIGS / "laptop_8gb.toml")
-    assert {c.arm for c in planned_cells(config, ["TabICLv2"])} == {"base", "no_both", "no_time"}
-    assert "shuffle" in {c.arm for c in planned_cells(config, ["Seldon-Mini"])}
+    text = (CONFIGS / "smoke.toml").read_text(encoding="utf-8")
+    path = tmp_path / "model_arms.toml"
+    path.write_text(text.replace("[hardware]", '[model_arms]\nSeldon-Mini = ["base", "no_both"]\n\n[hardware]'))
+    config = load_config(path, root=tmp_path)
+    assert {c.arm for c in planned_cells(config, ["Seldon-Mini"])} == {"base", "no_both"}
+    assert "shuffle" in {c.arm for c in planned_cells(config, ["LightGBM"])}
 
 
 def test_model_cells_give_a_bagged_model_the_benchmark_seed_only(tmp_path):

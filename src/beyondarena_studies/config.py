@@ -46,8 +46,8 @@ class Split:
 class HardwareConfig:
     """Resources per job and the memory limits that keep a job inside a small machine.
 
-    The memory limits default to off; ``configs/time_ablation/laptop_8gb.toml`` shows the values of the 8 GB
-    reference run. An unknown key is refused.
+    The memory limits default to off; ``configs/time_ablation/study.toml`` shows values for a 24 GB and an
+    8 GB GPU. An unknown key is refused.
     """
 
     num_cpus: int = 8

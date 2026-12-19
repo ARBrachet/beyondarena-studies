@@ -116,9 +116,9 @@ their reason (`single_fit/failures.jsonl`).
 | Config | For |
 |---|---|
 | `smoke.toml` | a few minutes: two tiny datasets, one split, both arms, TrainMean, Linear, Seldon-Mini, Kumo-Tabular-Small and LightGBM (run `fit-single` in both environments) |
-| `exp_a_l4.toml` | Experiment A on an L4: 70 datasets, 3 splits, 2 arms, 9 models (3,780 fits; RealMLP left out for now) |
+| `exp_a.toml` | Experiment A, sized for an L4 (24 GB GPU): 70 datasets, 3 splits, 2 arms, 9 models (3,780 fits; RealMLP left out for now) |
 | `smoke_b.toml` | a few minutes: the tiny seasonal r0 series on the aligned, index and Unix axes, one split, both arms, the five smoke models |
-| `exp_b_l4.toml` | Experiment B on an L4: the 110 trend and seasonal datasets (the 20 hourly ones of A included), 3 splits, 2 arms, 9 models (5,940 fits) |
+| `exp_b.toml` | Experiment B, sized for an L4 (24 GB GPU): the 110 trend and seasonal datasets (the 20 hourly ones of A included), 3 splits, 2 arms, 9 models (5,940 fits) |
 
 ## Figures
 
@@ -165,5 +165,5 @@ remove the calendar features altogether and leave one number. The trend is the c
 its position on the series, so removing time should cost about the same on each.
 
 `period_length` (the aligned axis) needs a seasonal prior; an axis without it keeps the names of
-Experiment A, so the 20 hourly datasets of `exp_b_l4.toml` are the datasets of A, refit as a check that the
+Experiment A, so the 20 hourly datasets of `exp_b.toml` are the datasets of A, refit as a check that the
 run reproduces.

@@ -1,18 +1,19 @@
-# Random-removal control of the L4 study, on the three datasets where Seldon ranks low in the benchmark.
+# Random-removal control of the study (study.toml), on the three datasets where Seldon ranks low in the
+# benchmark.
 #
 # random_<arm>_<draw> removes as many columns as <arm> removes on the same split, drawn at random from
 # every column, the time columns included (src/beyondarena_studies/studies/time_ablation/arms.py,
 # RANDOM_ARMS); three draws each. If removing the time columns helps a model because of what they carry,
 # the random arms should help it much less than no_both and no_time do.
 #
-# base, no_both and no_time are not refitted: their tables and results were copied from
-# outputs/time_ablation/l4_24gb (sberbank's no_time from l4_24gb_sberbank95, the 95-indicator list),
-# where the same code, splits and hardware made them, so every step finds them on disk and skips them.
-# Their "provenance" field (PROVENANCE.txt for the bagged ones) says so in results.csv.
+# base, no_both and no_time are fitted here too, so every arm is compared within one run. To reuse the
+# study's results instead, copy their feature tables, single-fit records and bagged results into this
+# output_dir before running: every step skips what is on disk. Mark the copies with a "provenance" field
+# (PROVENANCE.txt next to a bagged results.pkl), which results.csv then carries.
 
-name = "l4_24gb_random"
+name = "random_control"
 source = "beyondarena"
-output_dir = "outputs/time_ablation/l4_24gb_random"
+output_dir = "outputs/time_ablation/random_control"
 
 datasets = [
   "mercedes_benz_greener_manufacturing-da8ac0e00317",
@@ -26,7 +27,7 @@ arms = [
   "random_no_time_0", "random_no_time_1", "random_no_time_2",
 ]
 
-# The models of l4_24gb.toml.
+# The models of study.toml.
 single_fit_models = ["Seldon", "Seldon-Mini", "Kumo-Tabular", "Kumo-Tabular-Small", "TabICLv2"]
 bagged_models = ["XGBoost", "LightGBM"]
 seeds = [0]
@@ -41,8 +42,7 @@ random_no_time_2 = ["sberbank_housing_market_forecasting-54316cfd1a18", "hotel_b
 [hardware]
 num_cpus = 8
 num_gpus = 1
-# As in l4_24gb.toml for these three datasets: Seldon and Seldon-Mini fitted them without the low-memory
-# mode, so it stays off and the random arms differ from the time arms only by the columns removed.
+# As in study.toml, except Seldon's low-memory mode: these three datasets fit on a 24 GB card without it.
 kumo_kv_cache = false
 deterministic_training = true
 seldon_low_memory = false

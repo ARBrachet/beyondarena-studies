@@ -3,9 +3,9 @@
 # 70 datasets x 3 splits x 2 arms x 9 models = 3,780 fits. RealMLP is left out for now (it is in the model list
 # of the study; add it back to single_fit_models to run it).
 
-name = "exp_a_l4"
+name = "exp_a"
 source = "synthetic"
-output_dir = "outputs/temporal_priors/exp_a_l4"
+output_dir = "outputs/temporal_priors/exp_a"
 
 # Every dataset of Experiment A (studies/synthetic/generators/temporal_priors.py): 7 priors (constant, linear
 # trend, seasonality, AR(1), Gaussian process, level shift in the training range, level shift in the test
@@ -28,6 +28,6 @@ seeds = [0]
 [hardware]
 num_cpus = 8
 num_gpus = 1
-# As configs/time_ablation/l4_24gb.toml.
+# As configs/time_ablation/study.toml.
 kumo_kv_cache = false
 deterministic_training = true

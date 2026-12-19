@@ -1,18 +1,18 @@
 # Random-removal control drawn from the columns that are not time columns, on sberbank, for Seldon and
 # Seldon-Mini.
 #
-# In l4_24gb_random.toml, random_no_time_<draw> removes about 100 columns from the whole table, and 26 to
+# In random_control.toml, random_no_time_<draw> removes about 100 columns from the whole table, and 26 to
 # 33 of them are time proxies. Its effect therefore mixes "fewer columns" with "fewer proxies".
 # random_nontime_<arm>_<draw> removes as many columns as <arm> removes on the same split, drawn only from
 # the columns that are neither date encodings nor proxies (src/beyondarena_studies/studies/time_ablation/
 # arms.py, RANDOM_ARMS), so its effect is the effect of a smaller table alone.
 #
-# base is refitted here (same code, hardware and settings as l4_24gb_random.toml), so every arm is
-# compared with a base fitted in the same run; its error should match the base of l4_24gb_random.
+# base is fitted here too (same code, hardware and settings as random_control.toml), so every arm is
+# compared with a base of the same run; its error should match the base of random_control.
 
-name = "l4_24gb_random_nontime"
+name = "random_nontime_control"
 source = "beyondarena"
-output_dir = "outputs/time_ablation/l4_24gb_random_nontime"
+output_dir = "outputs/time_ablation/random_nontime_control"
 
 datasets = ["sberbank_housing_market_forecasting-54316cfd1a18"]
 splits = ["r0f0", "r1f0", "r2f0"]

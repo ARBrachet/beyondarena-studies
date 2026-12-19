@@ -8,7 +8,7 @@ default config and TabArena's model-specific preprocessing, which is the benchma
 For the in-context models (Seldon, Kumo, TabICLv2) this gives the benchmark's test error up to about 2%
 (``report --hosted`` measures it). RealMLP is a trained model: one fit with no validation rows trains the
 default schedule without early stopping, where the benchmark bags eight models, so expect its errors
-to sit above the hosted ones (12% on the reference run) and compare its arms with each other only.
+to sit above the hosted ones (12% in a run of the study) and compare its arms with each other only.
 
 Layout: ``<single_fit_dir>/<model>/<dataset>/<arm>/<split>_seed<k>.json`` holds the scores and
 timings, and the ``.npy`` next to it the test predictions. Failed cells are appended to

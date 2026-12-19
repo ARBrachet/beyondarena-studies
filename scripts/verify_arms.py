@@ -5,7 +5,7 @@ Fits nothing. Prints Markdown tables.
 
 Usage, from the repository root::
 
-    python -P scripts/verify_arms.py outputs/time_ablation/laptop_8gb
+    python -P scripts/verify_arms.py outputs/time_ablation/study
     python -P scripts/verify_arms.py outputs/temporal_priors/smoke
 """
 

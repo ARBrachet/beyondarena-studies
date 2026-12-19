@@ -44,12 +44,12 @@ Datasets (BeyondArena temporal tasks, first three outer splits `r0f0`, `r1f0`, `
 | hotel_booking_demand | binary | Seldon ranks low on it |
 | coffee_rating_prediction | regression | control |
 | kick | binary | control |
-| garments_worker_productivity, california_house_prices_2020 | regression | `l4_24gb.toml` only |
-| anes_voting_2026 | binary | `l4_24gb.toml` only |
-| ghanas_indigenous_intel | multiclass | `l4_24gb.toml` only |
+| garments_worker_productivity, california_house_prices_2020 | regression | other temporal dataset |
+| anes_voting_2026 | binary | other temporal dataset |
+| ghanas_indigenous_intel | multiclass | other temporal dataset |
 
 The last four are the other temporal datasets with at least three splits and at most 50,000 training
-rows; the comments of `l4_24gb.toml` list the larger ones left out and why.
+rows; the comments of `study.toml` list the larger ones left out and why.
 
 Models, each with its default config:
 
@@ -57,7 +57,7 @@ Models, each with its default config:
 |---|---|---|
 | XGBoost, LightGBM | bagged: the benchmark's exact run (8 inner folds, bag, refit) | main |
 | Seldon, Seldon-Mini, TabICLv2 | single fit on the full training split | main |
-| RealMLP | single fit on the full training split | main |
+| RealMLP (not in `study.toml`, can be added) | single fit on the full training split | main |
 | Kumo-Tabular, Kumo-Tabular-Small | single fit on the full training split | kumo |
 
 ## Configurations
@@ -65,32 +65,14 @@ Models, each with its default config:
 | Config | For |
 |---|---|
 | `smoke.toml` | a few minutes: one dataset, one split, three arms, Seldon-Mini and LightGBM |
-| `default.toml` | the full study on a machine with a 24 GB GPU or more and 64 GB of RAM |
-| `laptop_8gb.toml` | the first reference run: 8 GB GPU, 32 GB RAM, memory limits and the cells that did not fit |
-| `l4_24gb.toml` | the 9 datasets on one NVIDIA L4 (24 GB GPU, 47 GB RAM), arms `base`, `no_both`, `no_time` |
-| `l4_24gb_sberbank95.toml` | sberbank's `no_time` arm again, with the 95-indicator proxy list (see below) |
+| `study.toml` | the study: 9 datasets, arms `base`, `no_both`, `no_time`, 7 models, for a 24 GB GPU and 47 GB of RAM (settings for an 8 GB GPU in its comments) |
+| `random_control.toml` | random-removal controls of `no_both` and `no_time` on the three datasets where Seldon ranks low |
+| `random_nontime_control.toml` | the same on sberbank for Seldon and Seldon-Mini, drawn from the columns that are not time columns |
 
 `beyondarena-studies diagnose --config ...` checks the raw splits with no model: where the test rows
 fall in time relative to the training rows, which columns take one value per timestamp (how the
 sberbank and hotel_booking proxies were found), and the positive rate per month for the binary tasks.
 
 A proxy is a column fixed by the row's timestamp, not any column that correlates with time: a car's
-price or a district's building age follow time but describe the row, and stay in `no_time`. Until
-2026-12-19 the sberbank list held 81 indicators, found by grouping rows by month; 14 more were added then
-(7 daily exchange rates and stock indices, 2 deposit series, 5 two-valued yearly indicators left out of
-the old list), so `no_time` results on sberbank from before that date kept them. `scripts/verify_arms.py` checks, on a run's feature tables, that no column the timestamp fixes is left.
-
-## Notes on the L4 run
-
-These say which settings each cell of `l4_24gb.toml` was fitted with, where the configuration changed
-during the run. None of the changes affects the predictions beyond rounding (README, "Reproducibility").
-
-- `seldon_low_memory`: only Seldon's six california_house_prices cells used it, after the default path
-  ran out of the card's memory; Seldon's other 57 cells and all of Seldon-Mini's came before.
-- `tabicl_cpu_offload_fraction = 0.4`: set after a california_house_prices fit of TabICLv2 spent five
-  hours rereading offloaded files; 52 of TabICLv2's 63 cells came before.
-- RealMLP was dropped for time after 33 of its 63 cells (mercedes_benz, sberbank, hotel_booking,
-  coffee_rating, and kick's `base` arm).
-- sberbank's `no_time` cells used the 81-indicator list. `l4_24gb_sberbank95.toml` refits them with
-  the 95 indicators, in its own output folder; its `base` results are copied from the L4 run and
-  marked as such in their `provenance` field.
+price or a district's building age follow time but describe the row, and stay in `no_time`.
+`scripts/verify_arms.py` checks, on a run's feature tables, that no column the timestamp fixes is left.
