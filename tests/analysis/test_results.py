@@ -54,3 +54,14 @@ def test_dataset_names_drop_the_task_id_of_synthetic_tasks():
         "tp_trend_tiny_r0_hour_d96d9b",
     ]
     assert dataset_names(pd.Series(["other-57821d387256"]), configured).tolist() == ["other-57821d387256"]
+
+
+def test_collect_bagged_names_wrapped_models_without_the_tabarena_prefix(tmp_path):
+    result = {
+        "framework": "TA-Seldon-Mini_c1_BAG_L1",
+        "task_metadata": {"name": "kick-57821d387256", "repeat": 0, "fold": 0},
+        "metric": "roc_auc",
+        "metric_error": 0.25,
+    }
+    write_result(tmp_path / "base" / "data" / "TA-Seldon-Mini_c1_BAG_L1" / "task" / "0_0" / "results.pkl", result)
+    assert collect_bagged(tmp_path).model.tolist() == ["Seldon-Mini"]

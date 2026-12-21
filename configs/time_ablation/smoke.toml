@@ -10,6 +10,10 @@ single_fit_models = ["Seldon-Mini"]
 bagged_models = ["LightGBM"]
 seeds = [0]
 
+# The single fits take their columns in the benchmark's order, as the bagged runner does
+# (src/beyondarena_studies/pipeline/features.py).
+shuffle_features = true
+
 [hardware]
 num_cpus = 4
 num_gpus = 1

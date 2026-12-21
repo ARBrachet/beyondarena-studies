@@ -26,10 +26,17 @@ single_fit_models = ["Seldon", "Seldon-Mini"]
 bagged_models = []
 seeds = [0]
 
+# The single fits take their columns in the benchmark's order, as the bagged runner does
+# (src/beyondarena_studies/pipeline/features.py).
+shuffle_features = true
+
 [hardware]
 num_cpus = 8
 num_gpus = 1
+# As in study.toml (see its comments).
 kumo_kv_cache = false
 deterministic_training = true
-seldon_low_memory = false
+seldon_low_memory = true
+seldon_query_chunk = 2048
+seldon_cache_gb = 6.0
 tabicl_cpu_offload_fraction = 0.4

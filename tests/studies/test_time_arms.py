@@ -7,6 +7,7 @@ from beyondarena_studies.studies.time_ablation.arms import (
     TIME_ARMS,
     TIME_PROXY_COLUMNS,
     TimeArm,
+    TimeColumns,
     classify_time_columns,
     columns_to_drop,
     columns_to_shuffle,
@@ -45,6 +46,13 @@ def test_numeric_time_column_is_original():
     assert groups.added == ()
 
 
+def test_dates_that_describe_the_row_are_not_time_columns():
+    columns = ["time_index", "Listed On_total_seconds", "Listed On_year", "Year built_year", "Beds"]
+    groups = classify_time_columns(columns, ["Listed On", "Last Sold On", "Year built"])
+    assert groups == TimeColumns(original=("time_index",), added=(), proxies=())
+    assert columns_to_drop(TIME_ARMS["no_both"], groups) == ["time_index"]
+
+
 @pytest.mark.parametrize(
     ("arm", "dropped"),
     [
@@ -67,6 +75,29 @@ def test_no_time_also_drops_proxies_and_keeps_plain_features(hotel):
     dropped = set(columns_to_drop(ARMS["no_time"], hotel))
     assert dropped == set(columns_to_drop(ARMS["no_both"], hotel)) | {"ArrivalDateWeekNumber"}
     assert "LeadTime" not in dropped and "Adults" not in dropped
+
+
+def test_cycles_only_keeps_the_circular_calendar(hotel):
+    kept = set(HOTEL_COLUMNS) - set(columns_to_drop(ARMS["cycles_only"], hotel))
+    assert kept == {"arrival_date_month_circular_0", "booking_date_weekday_circular_1", "ArrivalDateWeekNumber"} | {
+        "LeadTime",
+        "Adults",
+    }
+    kept = set(HOTEL_COLUMNS) - set(columns_to_drop(ARMS["cycles_only_no_proxy"], hotel))
+    assert kept == {"arrival_date_month_circular_0", "booking_date_weekday_circular_1", "LeadTime", "Adults"}
+
+
+def test_seconds_only_no_proxy_keeps_the_time_value(hotel):
+    kept = set(HOTEL_COLUMNS) - set(columns_to_drop(ARMS["seconds_only_no_proxy"], hotel))
+    assert kept == {"arrival_date_total_seconds", "booking_date_total_seconds", "LeadTime", "Adults"}
+
+
+def test_time_parts_split_no_time(hotel):
+    # Both arms remove year and proxies; between them they remove everything no_time removes.
+    seconds = set(columns_to_drop(ARMS["seconds_only_no_proxy"], hotel))
+    cycles = set(columns_to_drop(ARMS["cycles_only_no_proxy"], hotel))
+    assert seconds | cycles == set(columns_to_drop(ARMS["no_time"], hotel))
+    assert seconds & cycles == {"arrival_date_year", "ArrivalDateWeekNumber"}
 
 
 def test_shuffle_permutes_original_and_added_only(hotel):

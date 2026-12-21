@@ -17,7 +17,7 @@ from beyondarena_studies.arms.registry import ARMS
 #: The keys a configuration may hold; any other key is a typo and is refused.
 CONFIG_KEYS = frozenset(
     {"name", "source", "output_dir", "datasets", "splits", "arms", "single_fit_models", "bagged_models", "seeds",
-     "hardware", "skip", "arm_datasets", "model_arms"}
+     "hardware", "skip", "arm_datasets", "model_arms", "shuffle_features"}
 )  # fmt: skip
 
 #: The model seed of the BeyondArena benchmark. With it, each wrapper runs with its default ``random_state``.
@@ -116,6 +116,10 @@ class ExperimentConfig:
     arm_datasets: dict[str, tuple[str, ...]] = field(default_factory=dict)
     #: Models that run some of the arms only (a model not listed runs every arm).
     model_arms: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    #: Give the single-fit models their columns in the benchmark's order (``pipeline/features.py``). The
+    #: bagged models always run the benchmark's runner, which shuffles. False keeps the dataset's order,
+    #: as the runs made before the setting existed.
+    shuffle_features: bool = True
 
     # Where each step writes, under ``output_dir``.
     @property
@@ -229,4 +233,5 @@ def load_config(path: str | Path, *, root: str | Path | None = None) -> Experime
         ),
         arm_datasets={arm: tuple(names) for arm, names in raw.get("arm_datasets", {}).items()},
         model_arms=model_arms,
+        shuffle_features=bool(raw.get("shuffle_features", True)),
     )

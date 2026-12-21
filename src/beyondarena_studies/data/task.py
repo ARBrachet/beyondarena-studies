@@ -39,6 +39,10 @@ class LoadedTask:
         """Raw ``X_train, y_train, X_test, y_test`` of one outer split."""
         return self.task.get_train_test_split(fold=split.fold, repeat=split.repeat)
 
+    def split_seed(self, split: Split) -> int:
+        """The split's index, which the benchmark's runner uses as the seed of its column shuffle."""
+        return self.task.get_split_idx(fold=split.fold, repeat=split.repeat)
+
     def text_cache(self) -> AbstractContextManager:
         """Use the task's cached text embeddings while preprocessing (a no-op for tasks without text).
 

@@ -20,6 +20,16 @@ shuffle    original and added permuted together across the training rows; test r
 no_time    original, added and proxies removed
 =========  ============================================================================================
 
+Time-part arms, which tell whether a model is misled by the time value (it lies past the training
+range on a temporal split) or by the calendar cycles (with two or three years of training rows, a
+slow drift can pass for a month effect). ``<date>_year`` goes with the time value:
+
+=====================  ==================================================================================
+cycles_only            original and year removed: the circular month, day, hour and weekday stay
+seconds_only_no_proxy  added and proxies removed: only the time value stays (``no_added`` with proxies)
+cycles_only_no_proxy   original, year and proxies removed: only the circular calendar stays
+=====================  ==================================================================================
+
 Random-removal controls (``RANDOM_ARMS``): ``random_<arm>_<draw>`` removes as many columns as ``<arm>``
 (``no_both`` or ``no_time``) removes on the same split, drawn at random from every column, the time
 columns included. They tell whether removing the time columns helps because of what those columns
@@ -44,6 +54,14 @@ from beyondarena_studies.arms.base import Arm
 #: Numeric time columns that the datasets pass through as plain features (mercedes_benz: ``time_index``;
 #: anes_voting: ``VCF0004``, the year of the survey).
 NUMERIC_TIME_COLUMNS = frozenset({"time_index", "VCF0004"})
+
+#: Datetime columns that describe the row, not when it was recorded. Every arm keeps them and their
+#: encodings as ordinary features.
+#:
+#: * california_house_prices_2020: the house's listing date, previous sale date and construction year.
+#:   The temporal split runs on ``time_index``, which has no relation to these dates (Spearman
+#:   correlation within 0.06 on the training rows of ``r0f0``).
+DATE_ATTRIBUTE_COLUMNS = frozenset({"Listed On", "Last Sold On", "Year built"})
 
 #: Columns that still give the date once the encodings are gone. Removed by ``no_time`` only.
 #:
@@ -101,6 +119,8 @@ class TimeArm(Arm):
     description: str
     drop_original: bool = False
     drop_added: bool = False
+    #: Drop the ``<date>_year`` columns of the added group (implied by ``drop_added``).
+    drop_year: bool = False
     drop_proxies: bool = False
     shuffle: bool = False
 
@@ -116,6 +136,11 @@ TIME_ARMS: dict[str, TimeArm] = {
     "no_both": TimeArm("original and added removed", drop_original=True, drop_added=True),
     "shuffle": TimeArm("original and added permuted jointly across the training rows", shuffle=True),
     "no_time": TimeArm("original, added and proxies removed", drop_original=True, drop_added=True, drop_proxies=True),
+    "cycles_only": TimeArm("original and year removed", drop_original=True, drop_year=True),
+    "seconds_only_no_proxy": TimeArm("added and proxies removed", drop_added=True, drop_proxies=True),
+    "cycles_only_no_proxy": TimeArm(
+        "original, year and proxies removed", drop_original=True, drop_year=True, drop_proxies=True
+    ),
 }
 
 
@@ -183,9 +208,9 @@ def classify_time_columns(columns: Iterable[str], datetime_columns: Iterable[str
     """Sort the preprocessed ``columns`` into the three groups.
 
     ``datetime_columns`` are the raw datetime columns the encoder expanded (``arrival_date``), whose
-    outputs are named ``<date>_<part>``.
+    outputs are named ``<date>_<part>``. Those in ``DATE_ATTRIBUTE_COLUMNS`` are not time columns.
     """
-    datetime_columns = list(datetime_columns)
+    datetime_columns = [d for d in datetime_columns if d not in DATE_ATTRIBUTE_COLUMNS]
     original, added, proxies = [], [], []
     for column in columns:
         if column in NUMERIC_TIME_COLUMNS or any(column == f"{d}_total_seconds" for d in datetime_columns):
@@ -204,6 +229,8 @@ def columns_to_drop(arm: TimeArm, time_columns: TimeColumns) -> list[str]:
         drop += time_columns.original
     if arm.drop_added:
         drop += time_columns.added
+    elif arm.drop_year:
+        drop += [c for c in time_columns.added if c.endswith("_year")]
     if arm.drop_proxies:
         drop += time_columns.proxies
     return drop

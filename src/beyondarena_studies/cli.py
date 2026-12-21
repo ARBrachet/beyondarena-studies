@@ -67,7 +67,12 @@ def cmd_export(config: ExperimentConfig, args: argparse.Namespace) -> None:
                 continue
             for split in config.splits:
                 out = export_features(
-                    task, arm, split, config.features_dir, log_path=config.logs_dir / "columns_export.jsonl"
+                    task,
+                    arm,
+                    split,
+                    config.features_dir,
+                    shuffle_features=config.shuffle_features,
+                    log_path=config.logs_dir / "columns_export.jsonl",
                 )
                 log(f"export {short_name(dataset)} {arm} {split}: {out}")
 

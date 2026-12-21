@@ -1,0 +1,50 @@
+# Which part of the time columns misleads a model on sberbank and hotel_booking: the time value, which
+# on a temporal split lies past the training range, or the calendar cycles, which with two or three
+# years of training rows can mistake a slow drift for a month effect.
+#
+# Arms (src/beyondarena_studies/studies/time_ablation/arms.py), <date>_year counted with the time value:
+#
+#   with the proxy columns            without them
+#   base                   all        no_time                none
+#   no_added               value      seconds_only_no_proxy  value
+#   cycles_only            cycles     cycles_only_no_proxy   cycles
+#   no_both                none
+#
+# The proxy columns give the date by themselves (sberbank's 95 macroeconomic indicators of the sale
+# date, hotel_booking's arrival date parts), so the arms without them isolate the time columns best.
+#
+# base, no_both and no_time are the study's arms (study.toml). To reuse its results, copy their feature
+# tables, single-fit records and bagged results into this output_dir before running (every step skips
+# what is on disk) and mark the copies with a "provenance" field (PROVENANCE.txt next to a bagged
+# results.pkl). Otherwise they are fitted here.
+
+name = "time_parts"
+source = "beyondarena"
+output_dir = "outputs/time_ablation/time_parts"
+
+datasets = [
+  "sberbank_housing_market_forecasting-54316cfd1a18",
+  "hotel_booking_demand-9541da6f5a2b",
+]
+splits = ["r0f0", "r1f0", "r2f0"]
+arms = ["base", "no_both", "no_time", "no_added", "cycles_only", "seconds_only_no_proxy", "cycles_only_no_proxy"]
+
+# The models of study.toml.
+single_fit_models = ["Seldon", "Seldon-Mini", "Kumo-Tabular", "Kumo-Tabular-Small", "TabICLv2"]
+bagged_models = ["XGBoost", "LightGBM"]
+seeds = [0]
+
+# The hardware settings of study.toml, so the copied arms and the new ones run alike.
+# Made before the single fits took the benchmark's column order: the dataset's order
+# (src/beyondarena_studies/pipeline/features.py).
+shuffle_features = false
+
+[hardware]
+num_cpus = 8
+num_gpus = 1
+kumo_kv_cache = false
+deterministic_training = true
+seldon_low_memory = true
+seldon_query_chunk = 2048
+seldon_cache_gb = 6.0
+tabicl_cpu_offload_fraction = 0.4

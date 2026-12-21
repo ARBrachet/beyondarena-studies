@@ -117,6 +117,16 @@ $MAIN run    --config $C
 $MAIN report --config $C
 ```
 
+Time ablation, the parts of time (sberbank and hotel_booking: the time value alone against the calendar
+cycles alone, with and without the proxy columns):
+
+```bash
+C=configs/time_ablation/time_parts.toml
+$MAIN run        --config $C
+$KUMO fit-single --config $C
+$MAIN report     --config $C
+```
+
 Temporal priors, Experiment A (70 synthetic datasets: 7 priors, 2 sizes, 5 realizations):
 
 ```bash
@@ -185,6 +195,9 @@ Under the configuration's `output_dir` (ignored by git):
   the hosted BeyondArena results; `report --hosted` measures the gap.
 - On the same GPU model, a rerun gives the same results up to floating-point rounding. Results differ
   between machines, so compare arms within one.
+- The time-ablation report's tables are rebuilt from the results of its three configurations by
+  `scripts/time_ablation_tables.py`, which compares them with the reference values of
+  `docs/time_ablation_cells.csv` ([docs/time_ablation.md](docs/time_ablation.md#reproducing-the-report)).
 - The `[hardware]` settings change how much memory a job holds, not its predictions, and each result
   records the ones it used. `HardwareConfig` in `config.py` and the comments of
   `configs/time_ablation/study.toml` describe them.

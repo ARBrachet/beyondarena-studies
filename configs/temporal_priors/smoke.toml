@@ -13,6 +13,10 @@ single_fit_models = ["TrainMean", "Linear", "Seldon-Mini", "Kumo-Tabular-Small"]
 bagged_models = ["LightGBM"]
 seeds = [0]
 
+# Made before the single fits took the benchmark's column order: the dataset's order
+# (src/beyondarena_studies/pipeline/features.py).
+shuffle_features = false
+
 [hardware]
 num_cpus = 4
 num_gpus = 1

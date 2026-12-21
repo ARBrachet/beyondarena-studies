@@ -50,6 +50,10 @@ seeds = [0]
 
 # no_time removes the proxy columns (TIME_PROXY_COLUMNS in arms.py), which only sberbank, hotel_booking
 # and kick have; elsewhere it would equal no_both.
+# The single fits take their columns in the benchmark's order, as the bagged runner does
+# (src/beyondarena_studies/pipeline/features.py).
+shuffle_features = true
+
 [arm_datasets]
 no_time = [
   "sberbank_housing_market_forecasting-54316cfd1a18",

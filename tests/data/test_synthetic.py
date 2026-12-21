@@ -76,10 +76,31 @@ def test_prepare_reuses_the_built_task(source):
 def test_export_applies_beyondarena_encoding_and_the_arm(source, tmp_path):
     task = source.load("test_drift_toy")
     for arm in ["base", "no_both"]:
-        export_features(task, arm, Split(0, 0), tmp_path)
+        export_features(task, arm, Split(0, 0), tmp_path, shuffle_features=False)
     base = load_features(tmp_path, "test_drift_toy", "base", Split(0, 0))
     no_both = load_features(tmp_path, "test_drift_toy", "no_both", Split(0, 0))
     assert "date_total_seconds" in base.X_train.columns  # the benchmark's date encoding
     assert any(c.startswith("date_year") for c in base.X_train.columns)
     assert not any(c.startswith("date_") for c in no_both.X_train.columns)
     assert {"x0", "x1"} <= set(no_both.X_train.columns)
+
+
+def test_export_puts_columns_in_the_benchmark_order(source, tmp_path):
+    from beyondarena_studies.pipeline.features import benchmark_column_order
+
+    task = source.load("test_drift_toy")
+    split = Split(1, 0)
+    X, _, X_test, _ = task.train_test(split)
+    X_b, X_test_b = benchmark_column_order(X, X_test, task.split_seed(split))
+    assert list(X_test_b.columns) == list(X_b.columns)
+    assert sorted(X_b.columns) == sorted(X.columns)
+
+    export_features(task, "base", split, tmp_path / "original", shuffle_features=False)
+    export_features(task, "base", split, tmp_path / "benchmark", shuffle_features=True)
+    original = load_features(tmp_path / "original", "test_drift_toy", "base", split)
+    benchmark = load_features(tmp_path / "benchmark", "test_drift_toy", "base", split)
+    assert benchmark.meta["shuffle_seed"] == task.split_seed(split)
+    pd.testing.assert_frame_equal(benchmark.X_train[original.X_train.columns], original.X_train)
+    pd.testing.assert_frame_equal(benchmark.X_test[original.X_test.columns], original.X_test)
+    with pytest.raises(ValueError, match="shuffle_features"):
+        export_features(task, "base", split, tmp_path / "benchmark", shuffle_features=False)

@@ -103,7 +103,7 @@ def test_task_splits_are_the_designed_windows(source):
 def test_arms_leave_the_intended_columns(source, tmp_path):
     task = source.load(TREND)
     for arm in ["base", "no_both"]:
-        export_features(task, arm, Split(0, 0), tmp_path)
+        export_features(task, arm, Split(0, 0), tmp_path, shuffle_features=False)
     base = load_features(tmp_path, TREND, "base", Split(0, 0))
     no_both = load_features(tmp_path, TREND, "no_both", Split(0, 0))
     assert "date_total_seconds" in base.X_train.columns
@@ -121,7 +121,7 @@ def test_experiment_b_axes_pass_data_foundry_and_the_arms(source, tmp_path, axis
     X, _, X_test, _ = task.train_test(Split(0, 0))
     assert X[column].max() < X_test[column].min()
     for arm in ["base", "no_both"]:
-        export_features(task, arm, Split(0, 0), tmp_path)
+        export_features(task, arm, Split(0, 0), tmp_path, shuffle_features=False)
     base = load_features(tmp_path, name, "base", Split(0, 0))
     no_both = load_features(tmp_path, name, "no_both", Split(0, 0))
     time_features = set(base.X_train.columns) - {"x1", "x2", "x3"}

@@ -25,6 +25,10 @@ single_fit_models = [
 bagged_models = ["XGBoost", "LightGBM"]
 seeds = [0]
 
+# Made before the single fits took the benchmark's column order: the dataset's order
+# (src/beyondarena_studies/pipeline/features.py).
+shuffle_features = false
+
 [hardware]
 num_cpus = 8
 num_gpus = 1

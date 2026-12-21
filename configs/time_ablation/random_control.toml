@@ -33,6 +33,10 @@ bagged_models = ["XGBoost", "LightGBM"]
 seeds = [0]
 
 # no_time, and so its random control, applies where a dataset has proxy columns.
+# The single fits take their columns in the benchmark's order, as the bagged runner does
+# (src/beyondarena_studies/pipeline/features.py).
+shuffle_features = true
+
 [arm_datasets]
 no_time = ["sberbank_housing_market_forecasting-54316cfd1a18", "hotel_booking_demand-9541da6f5a2b"]
 random_no_time_0 = ["sberbank_housing_market_forecasting-54316cfd1a18", "hotel_booking_demand-9541da6f5a2b"]
@@ -42,8 +46,10 @@ random_no_time_2 = ["sberbank_housing_market_forecasting-54316cfd1a18", "hotel_b
 [hardware]
 num_cpus = 8
 num_gpus = 1
-# As in study.toml, except Seldon's low-memory mode: these three datasets fit on a 24 GB card without it.
+# As in study.toml (see its comments).
 kumo_kv_cache = false
 deterministic_training = true
-seldon_low_memory = false
+seldon_low_memory = true
+seldon_query_chunk = 2048
+seldon_cache_gb = 6.0
 tabicl_cpu_offload_fraction = 0.4

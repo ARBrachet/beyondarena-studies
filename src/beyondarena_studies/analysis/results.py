@@ -59,8 +59,12 @@ def load_result(path: Path) -> dict:
 
 
 def _model_name(framework: str) -> str:
-    """``XGBoost_c1_BAG_L1`` (TabArena's name for the default config, bagged) becomes ``XGBoost``."""
-    return framework.split("_c1_")[0]
+    """The study's name of a bagged TabArena model.
+
+    ``XGBoost_c1_BAG_L1`` (TabArena's name for the default config, bagged) becomes ``XGBoost``, and
+    ``TA-Seldon_c1_BAG_L1`` becomes ``Seldon``: TabArena prefixes the models it wraps with ``TA-``.
+    """
+    return framework.split("_c1_")[0].removeprefix("TA-")
 
 
 def _provenance(result_dir: Path) -> str | None:
