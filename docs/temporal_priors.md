@@ -58,19 +58,20 @@ stopped run resumes where it stopped; `$MAIN plan --config $C` shows what is don
 | `report.md` | coverage, change in error per arm, gap to XGBoost |
 | `figures/` | the figures described under "Figures" below |
 
-The report's tables are rebuilt from the two studies, and the results compared with the reference
-run of `docs/temporal_priors_reference/`:
+The report's tables are rebuilt from the two studies:
 
 ```bash
-.venv-main/bin/python -P scripts/temporal_priors_tables.py --expected docs/temporal_priors_reference --rtol 0.01
+.venv-main/bin/python -P scripts/temporal_priors_tables.py
 ```
 
 It writes to `outputs/temporal_priors/tables/` the rows of three tables: `tab_error.tex` (each model's
 RMSE over the oracle's, with time; 1.00 is perfect), `tab_time.tex` (RMSE without time over RMSE with
 time, per prior; above 1, time helped) and `tab_representation.tex` (the same ratio per time column,
 time-column study). A ratio is a geometric mean over datasets, in bold when its 95% bootstrap interval, which
-resamples datasets, excludes 1. On an L4 the comparison can be exact (`--rtol 0`); on another GPU the
-in-context models' errors move by floating-point rounding.
+resamples datasets, excludes 1. With `--expected <folder>` (holding `patterns/results.csv` and
+`time_columns/results.csv` of another run), the script also compares the results with that run.
+On the same GPU model the comparison can be exact; on another, the in-context models' errors move by
+floating-point rounding (`--rtol 0.01`).
 
 ### 4. Evaluate another model
 
@@ -181,12 +182,22 @@ recover it. How much they carry depends on the prior and on the mixing.
 
 ## Splits and sizes
 
-Data Foundry curates every dataset (`SyntheticDataset`): its time column, its three expanding windows
-counted in kept rows (`TemporalSplits(window=w, unit="rows", n_windows=3)`), the newest first, and its
-checks, which `prepare` runs and which a dataset must pass. Every training row precedes every test row.
-Windows in rows, not in calendar time, keep the same rows in train and test whatever the time axis.
+Each dataset is sorted by time, and its last rows are cut into three consecutive test windows of `w`
+rows (`TemporalSplits(window=w, unit="rows", n_windows=3)`). A split tests on one window and trains on
+every row before it, so the training set grows by one window from the oldest split to the newest. For a
+tiny dataset (800 rows, `w` = 100):
 
-| Size | Rows kept | Window | Training rows `r0f0` / `r1f0` / `r2f0` | BeyondArena bucket |
+| Split | Training rows | Test rows |
+|---|---|---|
+| `r2f0` (oldest) | 1 to 500 | 501 to 600 |
+| `r1f0` | 1 to 600 | 601 to 700 |
+| `r0f0` (newest) | 1 to 700 | 701 to 800 |
+
+The windows are counted in rows, not in calendar time, so every time axis of a series splits the same
+rows the same way. Data Foundry curates every dataset (`SyntheticDataset`): its time column, its splits,
+and its checks, which `prepare` runs and which a dataset must pass.
+
+| Size | Rows kept | Window (test rows per split) | Training rows `r0f0` / `r1f0` / `r2f0` | BeyondArena bucket |
 |---|---|---|---|---|
 | tiny | 800 | 100 | 700 / 600 / 500 | tiny (101 to 1,000) |
 | small | 6,500 | 500 | 6,000 / 5,500 / 5,000 | small (1,001 to 10,000) |

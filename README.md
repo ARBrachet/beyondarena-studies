@@ -78,11 +78,10 @@ for c in patterns time_columns; do   # the 7 patterns; trend and seasonality und
   $KUMO fit-single --config configs/temporal_priors/$c.toml
   $MAIN report     --config configs/temporal_priors/$c.toml
 done
-.venv-main/bin/python -P scripts/temporal_priors_tables.py --expected docs/temporal_priors_reference --rtol 0.01
+.venv-main/bin/python -P scripts/temporal_priors_tables.py
 ```
 
-The script writes the report's tables to `outputs/temporal_priors/tables/` and checks the results against
-the reference run. The main parameters (`Design` in `studies/temporal_priors/design.py`) are the pattern,
+The script writes the report's tables to `outputs/temporal_priors/tables/`. The main parameters (`Design` in `studies/temporal_priors/design.py`) are the pattern,
 the size (800 or 6,500 rows), the number of covariates (3), how much the series are mixed (0.5), the
 share of a regular time grid kept as rows (5% to 90%) and the signal-to-noise ratio (2 to 20).
 [docs/temporal_priors.md](docs/temporal_priors.md#using-the-benchmark) details every parameter, the
@@ -219,8 +218,7 @@ Under the configuration's `output_dir` (ignored by git):
 - On the same GPU model, a rerun gives the same results up to floating-point rounding. Results differ
   between machines, so compare arms within one.
 - The time-ablation report's tables are rebuilt from the results of its three configurations by
-  `scripts/time_ablation_tables.py`, which compares them with the reference values of
-  `docs/time_ablation_cells.csv` ([docs/time_ablation.md](docs/time_ablation.md#reproducing-the-report)).
+  `scripts/time_ablation_tables.py` ([docs/time_ablation.md](docs/time_ablation.md#reproducing-the-report)).
 - The `[hardware]` settings change how much memory a job holds, not its predictions, and each result
   records the ones it used. `HardwareConfig` in `config.py` and the comments of
   `configs/time_ablation/study.toml` describe them.

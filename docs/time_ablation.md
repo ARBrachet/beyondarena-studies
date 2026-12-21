@@ -104,11 +104,11 @@ $KUMO fit-single --config configs/time_ablation/random_control.toml
 $MAIN report --config configs/time_ablation/study.toml --hosted
 $MAIN report --config configs/time_ablation/random_control.toml
 $MAIN report --config configs/time_ablation/random_nontime_control.toml
-.venv-main/bin/python -P scripts/time_ablation_tables.py --expected docs/time_ablation_cells.csv --rtol 0.01
+.venv-main/bin/python -P scripts/time_ablation_tables.py
 ```
 
 The last command writes to `outputs/time_ablation/tables/` the rows of the report's tables and
-`cells.csv`, every result they read, then compares the results with the reference values:
+`cells.csv`, every result they read:
 
 | File | Table of the report | From |
 |---|---|---|
@@ -117,9 +117,9 @@ The last command writes to `outputs/time_ablation/tables/` the rows of the repor
 | `tab_random.tex` | time columns against as many columns drawn at random | the time rows from `study.toml`, the random rows from the two controls, each against the `base` of its own run |
 | `tab_raw.tex` | appendix: mean test error per dataset, arm and model | `study.toml` |
 
-`docs/time_ablation_cells.csv` holds the 966 reference results. On another GPU model the in-context
-models' errors move by floating-point rounding, hence `--rtol`; on an L4 the comparison can be exact
-(`--rtol 0`).
+With `--expected <cells.csv>` of another run, the script also compares the 966 results with it. On the
+same GPU model the comparison can be exact; on another, the in-context models' errors move by
+floating-point rounding (`--rtol 0.01`).
 
 The reference results were computed in several runs and then gathered into the three output
 directories; the `provenance` column of `results.csv` and `cells.csv` names the run of each. They differ

@@ -3,11 +3,11 @@
 Reads ``results.csv`` of each configuration's output directory (written by ``report``), and writes to
 ``--out``: ``cells.csv`` (every result the tables read) and the LaTeX rows of the report's four tables,
 ``tab_delta.tex``, ``tab_key.tex``, ``tab_random.tex`` and ``tab_raw.tex``. With ``--expected``, it also
-compares ``cells.csv`` with the reference values and exits with an error when a cell differs.
+compares ``cells.csv`` with another run's and exits with an error when a cell differs.
 
 Usage, from the repository root, after ``report`` on the three configurations::
 
-    python -P scripts/time_ablation_tables.py --expected docs/time_ablation_cells.csv
+    python -P scripts/time_ablation_tables.py
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ def main() -> None:
         "--nontime", type=Path, default=OUTPUTS / "random_nontime_control", help="random_nontime_control.toml's"
     )
     parser.add_argument("--out", type=Path, default=OUTPUTS / "tables", help="where to write the tables")
-    parser.add_argument("--expected", type=Path, help="reference cells.csv to compare with")
+    parser.add_argument("--expected", type=Path, help="cells.csv of another run to compare with")
     parser.add_argument("--rtol", type=float, default=0.0, help="relative tolerance of the comparison")
     args = parser.parse_args()
 
