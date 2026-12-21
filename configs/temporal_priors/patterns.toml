@@ -1,15 +1,15 @@
-# Experiment A on one NVIDIA L4 (24 GB) with 8 CPUs and 47 GB of RAM: every prior, both sizes, five
+# The pattern study on one NVIDIA L4 (24 GB) with 8 CPUs and 47 GB of RAM: every prior, both sizes, five
 # realizations each, on the hourly time axis; the benchmark's features and the features without time.
 # 70 datasets x 3 splits x 2 arms x 9 models = 3,780 fits. RealMLP is left out for now (it is in the model list
 # of the study; add it back to single_fit_models to run it).
 
-name = "exp_a"
+name = "patterns"
 source = "synthetic"
-output_dir = "outputs/temporal_priors/exp_a"
+output_dir = "outputs/temporal_priors/patterns"
 
-# Every dataset of Experiment A (studies/synthetic/generators/temporal_priors.py): 7 priors (constant, linear
-# trend, seasonality, AR(1), Gaussian process, level shift in the training range, level shift in the test
-# window) x tiny and small x realizations r0 to r4. The names end in a hash of their design.
+# Every dataset of the pattern study (studies/synthetic/generators/temporal_priors.py): 7 priors (constant,
+# linear trend, seasonality, autoregressive, Gaussian process, level shift in the training range, level shift
+# in the test window) x tiny and small x realizations r0 to r4. The names end in a hash of their design.
 datasets = ["tp_*_hour_*"]
 
 # Data Foundry's three windows of kept rows, newest first (r0f0 trains on the most rows).

@@ -125,8 +125,8 @@ class TimeAxis:
         return pd.Series(origin + pd.to_timedelta(indices.astype(np.int64) * step.value, unit="ns"))
 
 
-#: The time axes of the study. ``hour`` is Experiment A's. Experiment B gives the same series other
-#: representations of time: other calendar units (``day``, ``minute``), a day-long target period
+#: The time axes of the study. ``hour`` is the pattern study's. The time-column study gives the same series
+#: other representations of time: other calendar units (``day``, ``minute``), a day-long target period
 #: (``aligned``), and no calendar at all: the grid index (``index``) or Unix seconds of the hourly axis
 #: (``unix``, the ``date_total_seconds`` feature of ``hour`` alone). The longest trend and seasonal grids
 #: (87,405 points) end in 2259 on the daily axis, inside pandas' range.
@@ -186,9 +186,14 @@ class Design:
     snr: LogUniform = LogUniform(2.0, 20.0)
     gap: int = 0
     study_seed: int = STUDY_SEED
+    #: First part of the name. A variant of the study takes its own, so that the patterns of the existing
+    #: configurations (``tp_*_hour_*``) do not select its datasets.
+    prefix: str = "tp"
 
     def __post_init__(self) -> None:
         problems = []
+        if not (self.prefix.isascii() and self.prefix.isalnum() and self.prefix.islower() and self.prefix[0].isalpha()):
+            problems.append(f"prefix {self.prefix!r} is not lowercase letters and digits, starting with a letter")
         if not 0 <= self.realization < self.n_realizations:
             problems.append(f"realization {self.realization} is not in [0, {self.n_realizations})")
         if self.n_covariates < 1:
@@ -223,7 +228,7 @@ class Design:
             "kept_fraction": list(self.kept_fraction),
             "snr": asdict(self.snr),
             "gap": self.gap,
-        }
+        } | ({"prefix": self.prefix} if self.prefix != "tp" else {})
 
     @property
     def spec_hash(self) -> str:
@@ -231,8 +236,9 @@ class Design:
 
     @property
     def name(self) -> str:
-        """``tp_<prior>_<size>_r<k>_<time axis>_<hash>``: unique and stable, Data Foundry's snake case."""
-        return f"tp_{self.prior.name}_{self.size.name}_r{self.realization}_{self.time_axis.name}_{self.spec_hash}"
+        """``<prefix>_<prior>_<size>_r<k>_<time axis>_<hash>``: unique and stable, Data Foundry's snake case."""
+        parts = (self.prefix, self.prior.name, self.size.name, f"r{self.realization}", self.time_axis.name)
+        return "_".join((*parts, self.spec_hash))
 
     @property
     def seed_key(self) -> tuple[int, ...]:

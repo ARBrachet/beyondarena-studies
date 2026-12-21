@@ -5,9 +5,10 @@ task whose time column is the design's time axis and whose outer splits are Data
 windows counted in kept rows (``TemporalSplits(unit="rows")``), so every time axis of one realization
 splits the same rows the same way.
 
-Experiment A (``EXPERIMENT_A``): every prior, both sizes, five realizations, the hourly axis. Experiment B
-(``EXPERIMENT_B``): A's seasonal series, and its trend series as a control, on the other time axes of
-``design.TIME_AXES``. The series are A's: only the time column changes.
+The pattern study (``PATTERN_STUDY``): every prior, both sizes, five realizations, the hourly axis. The
+time-column study (``TIME_COLUMN_STUDY``): the seasonal series of the pattern study, and its trend series as
+a control, on the other time axes of ``design.TIME_AXES``. The series are the same: only the time column
+changes.
 """
 
 from __future__ import annotations
@@ -39,28 +40,28 @@ PRIORS = (
     LevelShift(where="test"),
 )
 
-EXPERIMENT_A = tuple(
+PATTERN_STUDY = tuple(
     Design(prior, SIZES[size], realization, time_axis=TIME_AXES["hour"])
     for prior in PRIORS
     for size in ("tiny", "small")
     for realization in range(5)
 )
 
-#: The axes Experiment B adds to A's hourly one. ``aligned`` sets a seasonal period, so trend skips it.
-EXPERIMENT_B_AXES = {
+#: The axes the time-column study adds to the hourly one. ``aligned`` sets a seasonal period, so trend skips it.
+TIME_COLUMN_AXES = {
     "trend": ("day", "minute", "index", "unix"),
     "season": ("day", "minute", "aligned", "index", "unix"),
 }
 
-EXPERIMENT_B = tuple(
+TIME_COLUMN_STUDY = tuple(
     Design(prior, SIZES[size], realization, time_axis=TIME_AXES[axis])
     for prior in (LinearTrend(), Seasonal())
-    for axis in EXPERIMENT_B_AXES[prior.name]
+    for axis in TIME_COLUMN_AXES[prior.name]
     for size in ("tiny", "small")
     for realization in range(5)
 )
 
-GRID: tuple[Design, ...] = EXPERIMENT_A + EXPERIMENT_B
+GRID: tuple[Design, ...] = PATTERN_STUDY + TIME_COLUMN_STUDY
 
 _SPLITS_COMMENT = (
     "Three windows of kept rows, the BeyondArena floor. The rows are a random subset of a regularly sampled "

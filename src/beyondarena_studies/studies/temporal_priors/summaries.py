@@ -11,7 +11,7 @@
 A condition is a prior family, except that the level shift placed in the test windows is two conditions.
 Its change point lies in the oldest test window (r2), so only split r2f0 tests a shift the training rows
 never show; on r1f0 and r0f0 the shift is in the last training rows. ``with_representation`` keys the
-conditions of Experiment B by prior and time axis instead (``trend@index``).
+conditions of the time-column study by prior and time axis instead (``trend@index``).
 
 A ratio is the geometric mean over datasets of the mean log ratio of each dataset's cells (its splits).
 Its interval is a 95% percentile bootstrap that resamples the datasets of the condition, so the splits of
@@ -28,7 +28,7 @@ PRIORS = {
     "const": "Constant",
     "trend": "Linear trend",
     "season": "Seasonality",
-    "ar": "AR(1)",
+    "ar": "Autoregressive",
     "gp": "Gaussian process",
     "shift_train": "Level shift, early in training",
     "shift_test": "Level shift, in the oldest test window",
@@ -39,7 +39,7 @@ CONDITIONS = {
     "const": "Constant",
     "trend": "Linear trend",
     "season": "Seasonality",
-    "ar": "AR(1)",
+    "ar": "Autoregressive",
     "gp": "Gaussian process",
     "shift_train": "Shift early in training",
     "shift_test_seen": "Shift late in training",
@@ -54,7 +54,7 @@ AXES = {
     "index": "row index",
     "unix": "Unix time",
 }
-#: The priors Experiment B shows under several time axes.
+#: The priors the time-column study shows under several time axes.
 REPRESENTED = ("trend", "season")
 
 

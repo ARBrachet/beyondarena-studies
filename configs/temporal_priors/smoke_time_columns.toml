@@ -1,9 +1,9 @@
-# A few minutes: Experiment B's new kinds of time column (a day-long seasonal period, a numeric index, Unix
+# A few minutes: the time-column study's new kinds of time column (a day-long seasonal period, a numeric index, Unix
 # seconds) on one tiny seasonal series, through the whole pipeline. Run fit-single in both environments.
 
-name = "smoke_b"
+name = "smoke_time_columns"
 source = "synthetic"
-output_dir = "outputs/temporal_priors/smoke_b"
+output_dir = "outputs/temporal_priors/smoke_time_columns"
 datasets = ["tp_season_tiny_r0_aligned_*", "tp_season_tiny_r0_index_*", "tp_season_tiny_r0_unix_*"]
 splits = ["r0f0"]
 arms = ["base", "no_both"]

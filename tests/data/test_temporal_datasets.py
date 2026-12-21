@@ -21,43 +21,44 @@ from beyondarena_studies.studies.synthetic.generators import temporal_priors  # 
 TREND = next(
     n for n, d in temporal_priors.DEFINITIONS.items() if d.design.prior.name == "trend" and "_tiny_r0_hour_" in n
 )
-#: Experiment B's seasonal series 0 (tiny) on each of its axes.
-SEASON_B = {
+#: The time-column study's seasonal series 0 (tiny) on each of its axes.
+SEASON_AXES = {
     d.design.time_axis.name: n
     for n, d in temporal_priors.DEFINITIONS.items()
-    if d.design in temporal_priors.EXPERIMENT_B and d.design.prior.name == "season" and "_tiny_r0_" in n
+    if d.design in temporal_priors.TIME_COLUMN_STUDY and d.design.prior.name == "season" and "_tiny_r0_" in n
 }
-#: The first 16 hex digits of the SHA-256 of Experiment A's 70 dataset names, sorted and joined by newlines:
+#: The first 16 hex digits of the SHA-256 of the pattern study's 70 dataset names, sorted and joined by newlines:
 #: the names its results are filed under.
-EXPERIMENT_A_NAMES_SHA256 = "5b23a7f0f727d764"
+PATTERN_STUDY_NAMES_SHA256 = "5b23a7f0f727d764"
 
 
 @pytest.fixture(scope="module")
 def source(tmp_path_factory):
     src = synthetic.SyntheticSource(tmp_path_factory.mktemp("tasks"))
-    src.prepare([TREND, *SEASON_B.values()])
+    src.prepare([TREND, *SEASON_AXES.values()])
     return src
 
 
 def test_grid_names_are_unique_and_registered():
     names = list(temporal_priors.DEFINITIONS)
-    # Experiment A: 7 priors x 2 sizes x 5 realizations; B: trend on 4 more axes, season on 5.
+    # Pattern study: 7 priors x 2 sizes x 5 realizations; time-column study: trend on 4 more axes, season on 5.
     assert len(names) == len(set(names)) == 7 * 2 * 5 + (4 + 5) * 2 * 5
     registered = synthetic.discover_generators()
     assert set(names) <= set(registered)
     assert all(re.fullmatch(r"[a-z0-9]+(_[a-z0-9]+)*", n) for n in names)
 
 
-def test_experiment_a_keeps_the_names_of_its_run():
-    # Experiment B added fields to the time axis; A's names, which its results are filed under, must not move.
-    names = sorted(d.name for d in temporal_priors.EXPERIMENT_A)
+def test_pattern_study_keeps_the_names_of_its_run():
+    # The time-column study added fields to the time axis; the pattern study's names, which its results are
+    # filed under, must not move.
+    names = sorted(d.name for d in temporal_priors.PATTERN_STUDY)
     assert len(names) == 70
-    assert hashlib.sha256("\n".join(names).encode()).hexdigest()[:16] == EXPERIMENT_A_NAMES_SHA256
+    assert hashlib.sha256("\n".join(names).encode()).hexdigest()[:16] == PATTERN_STUDY_NAMES_SHA256
 
 
-def test_experiment_b_gives_the_series_of_a_other_time_columns():
-    hourly = {(d.prior.name, d.size.name, d.realization): d for d in temporal_priors.EXPERIMENT_A}
-    for design in temporal_priors.EXPERIMENT_B:
+def test_time_column_study_gives_the_same_series_other_time_columns():
+    hourly = {(d.prior.name, d.size.name, d.realization): d for d in temporal_priors.PATTERN_STUDY}
+    for design in temporal_priors.TIME_COLUMN_STUDY:
         a = hourly[(design.prior.name, design.size.name, design.realization)].build().frame
         b = design.build().frame
         pd.testing.assert_frame_equal(a.iloc[:, 1:], b.iloc[:, 1:])
@@ -113,7 +114,7 @@ def test_arms_leave_the_intended_columns(source, tmp_path):
 
 @pytest.mark.parametrize("axis", ["day", "minute", "aligned", "index", "unix"])
 def test_experiment_b_axes_pass_data_foundry_and_the_arms(source, tmp_path, axis):
-    name = SEASON_B[axis]
+    name = SEASON_AXES[axis]
     assert json.loads(source.manifest_path.read_text())[name]["check_warnings"] == []
     task = source.load(name)
     column = temporal_priors.DEFINITIONS[name].design.time_axis.column

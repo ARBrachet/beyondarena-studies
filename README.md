@@ -5,8 +5,8 @@ This repo presents controlled experiments on tabular models on temporal tabular 
 | Study | Question | Guide |
 |---|---|---|
 | time ablation | how much of each model's error on BeyondArena's temporal splits comes from the time columns | [docs/time_ablation.md](docs/time_ablation.md) |
-| synthetic | the same pipeline on synthetic datasets, curated by Data Foundry | [docs/synthetic.md](docs/synthetic.md) |
-| temporal priors | which temporal properties (trend, cycle, serial dependence, smoothness, structural change) make the models struggle, and how the representation of time changes that | [docs/temporal_priors.md](docs/temporal_priors.md) |
+| temporal priors (the synthetic benchmark) | which temporal properties (trend, cycle, serial dependence, smoothness, structural change) make the models struggle, and how the representation of time changes that | [docs/temporal_priors.md](docs/temporal_priors.md): how to run it, its parameters, how to evaluate a model |
+| synthetic datasets | how generated data becomes a benchmark task (Data Foundry curation, TabArena tasks), to add other synthetic datasets | [docs/synthetic.md](docs/synthetic.md) |
 
 ## How a study runs
 
@@ -65,6 +65,29 @@ beyondarena-studies report --config configs/time_ablation/smoke.toml
 This fits Seldon-Mini and LightGBM on one dataset and one split in a few minutes, and writes
 `outputs/time_ablation/smoke/report.md`.
 
+## Synthetic benchmark
+
+Synthetic temporal regression datasets, each with one known temporal pattern (trend, seasonality,
+autoregressive, Gaussian process, level shift, constant), a target `y`, three covariates and a time
+column. Every model is fit with and without the time column.
+
+```bash
+MAIN=.venv-main/bin/beyondarena-studies; KUMO=.venv-kumo/bin/beyondarena-studies
+for c in patterns time_columns; do   # the 7 patterns; trend and seasonality under 6 time columns
+  $MAIN run        --config configs/temporal_priors/$c.toml
+  $KUMO fit-single --config configs/temporal_priors/$c.toml
+  $MAIN report     --config configs/temporal_priors/$c.toml
+done
+.venv-main/bin/python -P scripts/temporal_priors_tables.py --expected docs/temporal_priors_reference --rtol 0.01
+```
+
+The script writes the report's tables to `outputs/temporal_priors/tables/` and checks the results against
+the reference run. The main parameters (`Design` in `studies/temporal_priors/design.py`) are the pattern,
+the size (800 or 6,500 rows), the number of covariates (3), how much the series are mixed (0.5), the
+share of a regular time grid kept as rows (5% to 90%) and the signal-to-noise ratio (2 to 20).
+[docs/temporal_priors.md](docs/temporal_priors.md#using-the-benchmark) details every parameter, the
+outputs, and how to evaluate another model.
+
 ## Configurations
 
 | Configuration | Use |
@@ -72,9 +95,9 @@ This fits Seldon-Mini and LightGBM on one dataset and one split in a few minutes
 | `time_ablation/smoke.toml` | check the install end to end |
 | `time_ablation/study.toml` | the time-ablation study: 9 datasets, for a 24 GB GPU and 47 GB of RAM (8 GB settings in its comments) |
 | `time_ablation/random_control.toml`, `random_nontime_control.toml` | its random-removal controls |
-| `temporal_priors/smoke.toml`, `smoke_b.toml` | check the temporal-priors pipeline (Experiments A and B) in a few minutes |
-| `temporal_priors/exp_a.toml` | Experiment A: 70 synthetic datasets, 7 temporal priors, on one L4 |
-| `temporal_priors/exp_b.toml` | Experiment B: A's trend and seasonal series under six representations of time |
+| `temporal_priors/smoke.toml`, `smoke_time_columns.toml` | check the temporal-priors pipeline (both studies) in a few minutes |
+| `temporal_priors/patterns.toml` | the pattern study: 70 synthetic datasets, 7 temporal priors, on one L4 |
+| `temporal_priors/time_columns.toml` | the time-column study: the same trend and seasonal series under six representations of time |
 
 The comments in each file explain its choices.
 
@@ -127,20 +150,20 @@ $KUMO fit-single --config $C
 $MAIN report     --config $C
 ```
 
-Temporal priors, Experiment A (70 synthetic datasets: 7 priors, 2 sizes, 5 realizations):
+Temporal priors, the pattern study (70 synthetic datasets: 7 priors, 2 sizes, 5 realizations):
 
 ```bash
-C=configs/temporal_priors/exp_a.toml
+C=configs/temporal_priors/patterns.toml
 $MAIN run        --config $C   # builds the synthetic tasks, then fits as above
 $KUMO fit-single --config $C
 $MAIN report     --config $C   # results.csv, datasets.csv, report.md
 $MAIN figures    --config $C   # figures/*.png
 ```
 
-Temporal priors, Experiment B (A's trend and seasonal series under six representations of time):
+Temporal priors, the time-column study (the same trend and seasonal series under six representations of time):
 
 ```bash
-C=configs/temporal_priors/exp_b.toml
+C=configs/temporal_priors/time_columns.toml
 $MAIN run        --config $C
 $KUMO fit-single --config $C
 $MAIN report     --config $C
@@ -148,8 +171,8 @@ $MAIN figures    --config $C
 ```
 
 To check a machine first, run the same commands on a smoke configuration, a few minutes each:
-`time_ablation/smoke.toml`, `temporal_priors/smoke.toml` (Experiment A) and `temporal_priors/smoke_b.toml`
-(Experiment B).
+`time_ablation/smoke.toml`, `temporal_priors/smoke.toml` (pattern study) and
+`temporal_priors/smoke_time_columns.toml` (time-column study).
 
 ### Step by step
 

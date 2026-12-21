@@ -7,7 +7,7 @@
 * ``vs_seldon.png``: each model's RMSE relative to Seldon's on the same cell, per condition, on the base arm.
 * ``time_effect.png``: each model's RMSE without the time column (``no_both``) relative to the base arm.
 
-When the results hold several time axes (Experiment B: the same series under other time columns), the four
+When the results hold several time axes (the time-column study: the same series under other time columns), the four
 figures above use the hourly axis only, and three more have one panel per prior and time axis:
 ``representation_excess.png``, ``representation_time_effect.png`` and ``representation_vs_seldon.png``.
 
@@ -319,8 +319,7 @@ def plot_examples(examples: dict[str, tuple[pd.DataFrame, dict]], path: Path) ->
         cp = record.get("change_point")
         if cp is not None:
             ax.axvline(_grid_time(cp, frame, t), color=TEXT_2, linewidth=0.8, linestyle=(0, (3, 2)), zorder=2)
-        s = record["summary"]
-        ax.set_title(f"{PRIORS[prior]}  ({s['n_kept']} of {s['n_grid']:,} hourly points kept)", pad=10, fontsize=8.5)
+        ax.set_title(PRIORS[prior], pad=10, fontsize=8.5)
         ax.tick_params(labelsize=7.5)
         ax.grid(axis="y", color=GRID, linewidth=0.6)
         ax.set_axisbelow(True)
@@ -332,15 +331,7 @@ def plot_examples(examples: dict[str, tuple[pd.DataFrame, dict]], path: Path) ->
         ax.axis("off")
     if len(priors) % ncols:
         _examples_key(list(axes.flat)[len(priors)])
-    fig.suptitle(
-        "One realization of each prior (tiny size, realization 0): target y",
-        x=0.01,
-        ha="left",
-        color=TEXT,
-        fontsize=10.5,
-        fontweight="bold",
-    )
-    fig.tight_layout(rect=(0, 0, 1, 0.97))
+    fig.tight_layout()
     fig.savefig(path)
     return path
 

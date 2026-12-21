@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+import fnmatch
 import math
 
 import numpy as np
@@ -185,7 +186,7 @@ def test_names_are_snake_case_and_change_with_the_design():
 
 
 def test_axes_without_period_length_keep_their_names():
-    # Two of the names Experiment A's results are filed under.
+    # Two of the names the pattern study's results are filed under.
     assert Design(LinearTrend(), TINY, 0).name == "tp_trend_tiny_r0_hour_d96d9b"
     assert Design(Seasonal(), SIZES["small"], 0).name == "tp_season_small_r0_hour_8fbaec"
 
@@ -209,3 +210,14 @@ def test_aligned_axis_needs_a_seasonal_prior():
         Design(LinearTrend(), TINY, 0, time_axis=design_module.TIME_AXES["aligned"])
     with pytest.raises(ValueError, match="datetime"):
         TimeAxis("bad", kind="numeric", period_length="1D")
+
+
+def test_a_prefix_names_a_variant_apart_and_keeps_the_rows():
+    plain = Design(Seasonal(), SIZES["tiny"], 0)
+    variant = Design(Seasonal(), SIZES["tiny"], 0, prefix="tpvar")
+    assert plain.name.startswith("tp_season_tiny_r0_hour_")
+    assert variant.name.startswith("tpvar_season_tiny_r0_hour_") and variant.spec_hash != plain.spec_hash
+    assert not fnmatch.fnmatch(variant.name, "tp_*_hour_*")
+    pd.testing.assert_frame_equal(variant.build().frame, plain.build().frame)
+    with pytest.raises(ValueError, match="prefix"):
+        Design(Seasonal(), SIZES["tiny"], 0, prefix="tp_var")

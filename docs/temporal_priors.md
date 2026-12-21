@@ -7,13 +7,131 @@ controlled: a trend to extrapolate, a cycle, serial dependence, smoothness, a st
 asks:
 
 1. How well do models learn and extrapolate each temporal pattern?
-2. How sensitive are they to the scale, origin and resolution of the time axis? (Experiment B)
-3. How sensitive are they to the representation of time? (Experiment B, and the arms)
+2. How sensitive are they to the scale, origin and resolution of the time axis? (the time-column study)
+3. How sensitive are they to the representation of time? (the time-column study, and the arms)
 4. How much do they use the time information at all? (the arms)
 
 Code: `src/beyondarena_studies/studies/temporal_priors/` (priors and design) and
 `src/beyondarena_studies/studies/synthetic/generators/temporal_priors.py` (the Data Foundry definitions).
 Configurations: `configs/temporal_priors/`.
+
+## Using the benchmark
+
+The benchmark is a set of synthetic temporal regression datasets, each built to hold one temporal
+property, and a protocol that fits every model with and without the time columns on the benchmark's
+expanding windows. The pattern study (`patterns.toml`) covers 7 priors (70 datasets); the time-column study
+(`time_columns.toml`) writes its trend and seasonal series with six time columns (110 datasets). Install the two environments first (README, "Install").
+
+### 1. Check the install
+
+```bash
+MAIN=.venv-main/bin/beyondarena-studies   # Windows: .venv-main/Scripts/beyondarena-studies
+KUMO=.venv-kumo/bin/beyondarena-studies
+C=configs/temporal_priors/smoke.toml
+$MAIN run --config $C && $KUMO fit-single --config $C && $MAIN report --config $C
+```
+
+A few minutes on a GPU: two tiny datasets, one split, both arms and five models.
+
+### 2. Run the two studies
+
+```bash
+for c in patterns time_columns; do
+  C=configs/temporal_priors/$c.toml
+  $MAIN run        --config $C   # builds the datasets, then fits every model but the Kumo ones
+  $KUMO fit-single --config $C   # Kumo-Tabular, Kumo-Tabular-Small
+  $MAIN report     --config $C   # results.csv, datasets.csv, report.md
+  $MAIN figures    --config $C   # figures/*.png
+done
+```
+
+On one NVIDIA L4 (24 GB), 8 CPUs and 47 GB of RAM, the model fits take about one hour for the pattern
+study (3,780 fits) and three for the time-column study (5,940 fits). Every step skips the work already on disk, so a
+stopped run resumes where it stopped; `$MAIN plan --config $C` shows what is done and what is left.
+
+### 3. Evaluate
+
+| Output (under `outputs/temporal_priors/<study>/`) | Content |
+|---|---|
+| `results.csv` | one row per model, dataset, arm (`base`: with time, `no_both`: without) and split: `metric_error` (RMSE), fit and predict times |
+| `datasets.csv` | one row per dataset: its design, the parameters it drew, and `<split>_oracle_rmse`, the error of a model that knows the noise-free target |
+| `report.md` | coverage, change in error per arm, gap to XGBoost |
+| `figures/` | the figures described under "Figures" below |
+
+The report's tables are rebuilt from the two studies, and the results compared with the reference
+run of `docs/temporal_priors_reference/`:
+
+```bash
+.venv-main/bin/python -P scripts/temporal_priors_tables.py --expected docs/temporal_priors_reference --rtol 0.01
+```
+
+It writes to `outputs/temporal_priors/tables/` the rows of three tables: `tab_error.tex` (each model's
+RMSE over the oracle's, with time; 1.00 is perfect), `tab_time.tex` (RMSE without time over RMSE with
+time, per prior; above 1, time helped) and `tab_representation.tex` (the same ratio per time column,
+time-column study). A ratio is a geometric mean over datasets, in bold when its 95% bootstrap interval, which
+resamples datasets, excludes 1. On an L4 the comparison can be exact (`--rtol 0`); on another GPU the
+in-context models' errors move by floating-point rounding.
+
+### 4. Evaluate another model
+
+In the pipeline: add a `ModelSpec` with the model's TabArena wrapper to `SINGLE_FIT_MODELS` in
+`src/beyondarena_studies/pipeline/models.py`, add its name to `single_fit_models` in a copy of
+`patterns.toml`, and run that copy as above. The model then gets BeyondArena's preprocessing, the same rows,
+splits and arms as the others, and its rows in every table.
+
+Outside the pipeline, a dataset is a pandas frame, deterministic given its design:
+
+```python
+from beyondarena_studies.studies.synthetic.generators.temporal_priors import PATTERN_STUDY
+
+design = next(d for d in PATTERN_STUDY if d.name.startswith("tp_season_tiny_r0_hour"))
+data = design.build()   # data.frame: date, x1, x2, x3, y; data.record: the parameters drawn
+for w in design.windows():   # r0f0 (newest), r1f0, r2f0
+    train, test = data.frame.iloc[: w.train_stop], data.frame.iloc[w.test_start : w.test_stop]
+    oracle_rmse = data.record["summary"][f"{w.split}_oracle_rmse"]
+```
+
+This skips BeyondArena's preprocessing (its encoding of `date`), so errors are comparable with the
+benchmark's only for a model that encodes the date the same way.
+
+### 5. Parameters and variants
+
+Each dataset is a `Design` (`studies/temporal_priors/design.py`); its fields are the benchmark's
+parameters:
+
+| Parameter | Default | Meaning |
+|---|---|---|
+| `prior` | | the temporal pattern of the latent series and the distributions of its parameters (`priors.py`; ranges in the table under "A dataset") |
+| `size` | `tiny`, `small` | rows kept and test window length (`SIZES`; table under "Splits and sizes") |
+| `realization` | 0 to 4 | index of the draw; realization r takes the r-th slice of `kept_fraction` |
+| `time_axis` | `hour` | how the time column is written (`TIME_AXES`; table under "The time-column study") |
+| `n_realizations` | 5 | number of draws per prior and size |
+| `n_covariates` | 3 | covariate series `x1 ... xK` next to the target |
+| `mixing` | 0.5 | how much each observed series mixes the other latent series (0: independent, 1: fully mixed) |
+| `kept_fraction` | 0.05 to 0.9 | share of the regular grid kept as rows: sparse to dense observation |
+| `snr` | 2 to 20, log scale | signal-to-noise ratio of the observation noise, one per dataset |
+| `gap` | 0 | rows left out between training and test |
+| `study_seed` | 20261218 | root of every random stream |
+| `prefix` | `tp` | first part of the dataset names; a variant takes its own |
+
+A variant is a new tuple of designs in
+`src/beyondarena_studies/studies/synthetic/generators/temporal_priors.py`, added to `GRID`, with its own
+`prefix`. For example, the pattern study's priors with independent series:
+
+```python
+INDEPENDENT_STUDY = tuple(
+    Design(prior, SIZES[size], realization, mixing=0.0, prefix="tpind")
+    for prior in PRIORS for size in ("tiny", "small") for realization in range(5)
+)
+GRID = PATTERN_STUDY + TIME_COLUMN_STUDY + INDEPENDENT_STUDY
+```
+
+Its configuration, a copy of `patterns.toml` with its own `name` and `output_dir`, selects
+`datasets = ["tpind_*"]`. The prefix keeps the variant out of the dataset globs of `patterns.toml` and
+`time_columns.toml` (`tp_*_hour_*`), and the variant keeps the rows and latent series of the pattern study: every random stream is seeded from
+the prior, size and realization, not from the other parameters. A changed parameter also changes the hash
+at the end of the name. After a code change that changes what an existing design generates, bump
+`GENERATOR_VERSION` in `design.py`.
 
 ## A dataset
 
@@ -32,7 +150,7 @@ Each dataset is one realization of one prior, built in seven steps (`design.py`)
 6. One observed series, drawn at random, is the target `y`; the others are the covariates `x1`, `x2`,
    `x3`, known at each row's time.
 7. Time values from the time axis alone: `origin + i * interval` for a date axis (hourly from
-   2020-01-01 in Experiment A), `offset + scale * i` for a numeric one (Experiment B).
+   2020-01-01 in the pattern study), `offset + scale * i` for a numeric one (time-column study).
 
 | Prior | Latent series | Property | Controls |
 |---|---|---|---|
@@ -83,7 +201,7 @@ and innovations, the mixing matrix, the noise level, the noise, the target, the 
 seeded from `(study seed, prior family, size, realization, stream name)` with numpy's `SeedSequence` and
 PCG64, which draw the same numbers on every machine. No stream depends on the time axis, the mixing
 strength or the number of covariates, so two designs that differ in one of them share their rows and
-their latent series: Experiment B compares time axes on exactly the rows of Experiment A. Both
+their latent series: the time-column study compares time axes on exactly the rows of the pattern study. Both
 level-shift variants share their streams and differ only in the change point.
 
 A dataset's name, `tp_<prior>_<size>_r<k>_<time axis>_<hash>`, ends in a hash of its whole design, so
@@ -116,9 +234,9 @@ their reason (`single_fit/failures.jsonl`).
 | Config | For |
 |---|---|
 | `smoke.toml` | a few minutes: two tiny datasets, one split, both arms, TrainMean, Linear, Seldon-Mini, Kumo-Tabular-Small and LightGBM (run `fit-single` in both environments) |
-| `exp_a.toml` | Experiment A, sized for an L4 (24 GB GPU): 70 datasets, 3 splits, 2 arms, 9 models (3,780 fits; RealMLP left out for now) |
-| `smoke_b.toml` | a few minutes: the tiny seasonal r0 series on the aligned, index and Unix axes, one split, both arms, the five smoke models |
-| `exp_b.toml` | Experiment B, sized for an L4 (24 GB GPU): the 110 trend and seasonal datasets (the 20 hourly ones of A included), 3 splits, 2 arms, 9 models (5,940 fits) |
+| `patterns.toml` | the pattern study, sized for an L4 (24 GB GPU): 70 datasets, 3 splits, 2 arms, 9 models (3,780 fits; RealMLP left out for now) |
+| `smoke_time_columns.toml` | a few minutes: the tiny seasonal r0 series on the aligned, index and Unix axes, one split, both arms, the five smoke models |
+| `time_columns.toml` | the time-column study, sized for an L4 (24 GB GPU): the 110 trend and seasonal datasets (the 20 hourly ones of the pattern study included), 3 splits, 2 arms, 9 models (5,940 fits) |
 
 ## Figures
 
@@ -141,16 +259,16 @@ mean over datasets of each dataset's mean log ratio over its splits, with a 95% 
 resamples datasets, so the splits of a dataset, which share one series, move together.
 
 When the results hold several time axes, the first four figures use the hourly axis only, so they read
-like Experiment A's.
+like the pattern study's.
 
-## Experiment B
+## The time-column study
 
-Experiment B keeps the trend and seasonal series of Experiment A, the same rows, targets and splits, and
-changes only their time column (`TIME_AXES` in `design.py`, `EXPERIMENT_B_AXES` in the generator module):
+The time-column study keeps the trend and seasonal series of the pattern study, the same rows, targets and splits, and
+changes only their time column (`TIME_AXES` in `design.py`, `TIME_COLUMN_AXES` in the generator module):
 
 | Axis | Time column | One grid step | Priors |
 |---|---|---|---|
-| `hour` | date from 2020-01-01 (Experiment A) | one hour | trend, season |
+| `hour` | date from 2020-01-01 (pattern study) | one hour | trend, season |
 | `day` | date from 2020-01-01 | one day | trend, season |
 | `minute` | date from 2020-01-01 | one minute | trend, season |
 | `aligned` | date from 2020-01-01 | one day / `period_steps` | season |
@@ -165,5 +283,5 @@ remove the calendar features altogether and leave one number. The trend is the c
 its position on the series, so removing time should cost about the same on each.
 
 `period_length` (the aligned axis) needs a seasonal prior; an axis without it keeps the names of
-Experiment A, so the 20 hourly datasets of `exp_b.toml` are the datasets of A, refit as a check that the
+the pattern study, so the 20 hourly datasets of `time_columns.toml` are the pattern study's, refit as a check that the
 run reproduces.

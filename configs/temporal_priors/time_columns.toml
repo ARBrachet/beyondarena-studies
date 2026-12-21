@@ -1,16 +1,16 @@
-# Experiment B on one NVIDIA L4 (24 GB) with 8 CPUs: Experiment A's seasonal series, and its trend series as
-# a control, under six representations of time. The series are A's (same rows, targets and splits); only the
-# time column changes (studies/temporal_priors/design.py, TIME_AXES):
-#   hour     A's axis: dates one hour apart (the hourly datasets are refit here, a check against A's run)
+# The time-column study on one NVIDIA L4 (24 GB) with 8 CPUs: the seasonal series of the pattern study, and
+# its trend series as a control, under six representations of time. The series are the same (same rows,
+# targets and splits); only the time column changes (studies/temporal_priors/design.py, TIME_AXES):
+#   hour     the pattern study's axis: dates one hour apart (its hourly datasets are refit here, a check)
 #   day      dates one day apart                    minute   dates one minute apart
 #   aligned  dates spaced so the target's own period lasts one day (seasonal series only)
 #   index    the grid index, a plain number         unix     Unix seconds of the hourly dates, a plain number
 # Trend: 10 series x 5 axes; season: 10 series x 6 axes = 110 datasets x 3 splits x 2 arms x 9 models
 # = 5,940 fits.
 
-name = "exp_b"
+name = "time_columns"
 source = "synthetic"
-output_dir = "outputs/temporal_priors/exp_b"
+output_dir = "outputs/temporal_priors/time_columns"
 datasets = ["tp_trend_*", "tp_season_*"]
 
 splits = ["r0f0", "r1f0", "r2f0"]
